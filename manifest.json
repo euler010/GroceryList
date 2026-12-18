@@ -1,6 +1,6 @@
 {
-  "name": "Grocery List",
-  "short_name": "Groceries",
+  "name": "Shopping List",
+  "short_name": "Shopping",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
