@@ -59,11 +59,24 @@
     display: grid; place-items: center; color: white; font-size: 15px; font-weight: 700;
   }
   li.item .name { flex: 1; font-size: 1.05rem; padding: 14px 0; word-break: break-word; }
-  li.item .del {
-    flex: none; border: 0; background: none; color: #c4c4c4; font-size: 1.4rem;
+  li.item .edit {
+    flex: none; border: 0; background: none; color: #a8a8a8;
     width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center;
   }
-  li.item .del:active { background: #f1f1f1; color: #d32f2f; }
+  li.item .edit:active { background: #f1f1f1; color: var(--green); }
+  #editInput {
+    width: 100%; font-size: 1.05rem; padding: 12px 14px; margin: 4px 0 6px;
+    border: 1px solid #ccc; border-radius: 10px; outline: none;
+  }
+  #editInput:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+  #editError { color: #d32f2f; font-size: .85rem; min-height: 1.2em; margin: 0 0 10px; }
+  #editDlg .row { align-items: center; }
+  #editDelete {
+    margin-right: auto; background: none; color: #d32f2f; padding: 8px;
+    display: grid; place-items: center; border-radius: 50%;
+  }
+  #editDelete:active { background: #fdecea; }
   li.item.checked { background: #f6f6f6; }
   li.item.checked .name { color: var(--muted); }
   li.item.checked .box { background: #bdbdbd; border-color: #bdbdbd; }
@@ -104,6 +117,19 @@
 <ul id="checked"></ul>
 <div class="empty" id="empty" hidden>Your list is empty. Add something above.</div>
 <footer></footer>
+
+<dialog id="editDlg">
+  <form method="dialog" id="editForm" autocomplete="off">
+    <h2>Edit item</h2>
+    <input id="editInput" aria-label="Item name" enterkeyhint="done">
+    <p id="editError"></p>
+    <div class="row">
+      <button type="button" id="editDelete" aria-label="Delete item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg></button>
+      <button type="button" class="plain" id="editCancel">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="dlg">
   <h2 id="dlgTitle"></h2>
@@ -169,13 +195,13 @@ function row(item) {
   li.className = "item" + (item.checked ? " checked" : "");
   li.dataset.id = item.id;
   li.innerHTML = `<span class="box">${item.checked ? "✓" : ""}</span><span class="name"></span>
-                  <button class="del" type="button" aria-label="Delete">×</button>`;
+                  <button class="edit" type="button" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
   li.querySelector(".name").textContent = item.name;
   li.addEventListener("click", (e) => {
-    if (e.target.closest(".del")) return;
+    if (e.target.closest(".edit")) return;
     toggle(item.id);
   });
-  li.querySelector(".del").addEventListener("click", () => confirmDelete(item));
+  li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
   return li;
 }
 
@@ -200,9 +226,31 @@ function toggle(id) {
   if (v) save(id, { ...v, checked: !v.checked }, !v.checked ? false : true);
 }
 
-function confirmDelete(item) {
-  ask(`Delete "${item.name}"?`, "This removes it from the list completely.",
-      [["Cancel", "plain"], ["Delete", "primary", () => remove(item.id)]]);
+let editingId = null;
+function openEdit(id) {
+  const v = items.get(id);
+  if (!v) return;
+  editingId = id;
+  $("editInput").value = v.name;
+  $("editError").textContent = "";
+  $("editDlg").showModal();
+  $("editInput").focus();
+  $("editInput").select();
+}
+
+function saveEdit() {
+  const v = items.get(editingId);
+  if (!v) return $("editDlg").close();
+  const name = $("editInput").value.trim().replace(/\s+/g, " ");
+  if (!name) { $("editError").textContent = "Type a name, or use the trash can to delete."; return; }
+  for (const [id, other] of items) {
+    if (id !== editingId && other.name.toLowerCase() === name.toLowerCase()) {
+      $("editError").textContent = `"${other.name}" is already on the list.`;
+      return;
+    }
+  }
+  $("editDlg").close();
+  if (name !== v.name) save(editingId, { ...v, name }, true);
 }
 
 function save(id, value, flash) {
@@ -304,6 +352,11 @@ async function startCloud() {
 }
 
 /* ---------- start ---------- */
+$("editForm").addEventListener("submit", (e) => { e.preventDefault(); saveEdit(); });
+$("editCancel").addEventListener("click", () => $("editDlg").close());
+$("editDelete").addEventListener("click", () => { $("editDlg").close(); remove(editingId); });
+$("editInput").addEventListener("input", () => { $("editError").textContent = ""; });
+
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
   addItem($("addInput").value);
