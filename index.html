@@ -51,14 +51,19 @@
 
   ul { list-style: none; margin: 0; padding: 0; }
   li.item {
-    display: flex; align-items: center; gap: 14px; padding: 0 8px 0 16px; min-height: 54px;
-    background: white; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none;
+    display: flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; min-height: 44px;
+    background: white; border-bottom: 1px solid var(--line); user-select: none;
   }
+  li.item .check {
+    flex: none; width: 44px; height: 44px; border: 0; background: none; padding: 0;
+    display: grid; place-items: center; cursor: pointer; border-radius: 50%;
+  }
+  li.item .check:active { background: var(--green-light); }
   li.item .box {
-    flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--green);
-    display: grid; place-items: center; color: white; font-size: 15px; font-weight: 700;
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--green);
+    display: grid; place-items: center; color: white; font-size: 14px; font-weight: 700;
   }
-  li.item .name { flex: 1; font-size: 1.05rem; padding: 14px 0; word-break: break-word; }
+  li.item .name { flex: 1; font-size: 1rem; padding: 10px 0; word-break: break-word; }
   li.item .edit {
     flex: none; border: 0; background: none; color: #a8a8a8;
     width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
@@ -108,7 +113,7 @@
 </header>
 
 <form class="add" id="addForm" autocomplete="off">
-  <input id="addInput" placeholder="Add an item…" enterkeyhint="done" aria-label="New item">
+  <input id="addInput" autocapitalize="sentences" placeholder="Add an item…" enterkeyhint="done" aria-label="New item">
   <button type="submit" aria-label="Add">+</button>
 </form>
 
@@ -121,7 +126,7 @@
 <dialog id="editDlg">
   <form method="dialog" id="editForm" autocomplete="off">
     <h2>Edit item</h2>
-    <input id="editInput" aria-label="Item name" enterkeyhint="done">
+    <input id="editInput" autocapitalize="sentences" aria-label="Item name" enterkeyhint="done">
     <p id="editError"></p>
     <div class="row">
       <button type="button" id="editDelete" aria-label="Delete item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg></button>
@@ -194,13 +199,10 @@ function row(item) {
   const li = document.createElement("li");
   li.className = "item" + (item.checked ? " checked" : "");
   li.dataset.id = item.id;
-  li.innerHTML = `<span class="box">${item.checked ? "✓" : ""}</span><span class="name"></span>
+  li.innerHTML = `<button class="check" type="button" aria-label="${item.checked ? "Uncheck" : "Check"}"><span class="box">${item.checked ? "✓" : ""}</span></button><span class="name"></span>
                   <button class="edit" type="button" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
   li.querySelector(".name").textContent = item.name;
-  li.addEventListener("click", (e) => {
-    if (e.target.closest(".edit")) return;
-    toggle(item.id);
-  });
+  li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
   return li;
 }
