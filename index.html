@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<title>Grocery List</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --green: #2e7d32;
+    --green-light: #e8f5e9;
+    --text: #1d1d1f;
+    --muted: #9a9a9a;
+    --line: #e2e2e2;
+    --bg: #fafafa;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--green); color: white;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.3rem; font-weight: 650; }
+  #syncBtn {
+    background: rgba(255,255,255,.18); color: white; border: 0; border-radius: 999px;
+    padding: 6px 12px; font-size: .8rem; display: flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  #syncDot { width: 8px; height: 8px; border-radius: 50%; background: #ffb300; }
+  #syncDot.on { background: #a5ff9e; }
+  #syncDot.off { background: #ff8a80; }
+
+  .add {
+    position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 4;
+    display: flex; gap: 8px; padding: 12px 16px; background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .add input {
+    flex: 1; font-size: 1.05rem; padding: 12px 14px; border: 1px solid #ccc;
+    border-radius: 10px; outline: none; background: white;
+  }
+  .add input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+  .add button {
+    font-size: 1.5rem; width: 50px; border: 0; border-radius: 10px;
+    background: var(--green); color: white; cursor: pointer;
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.item {
+    display: flex; align-items: center; gap: 14px; padding: 0 8px 0 16px; min-height: 54px;
+    background: white; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none;
+  }
+  li.item .box {
+    flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--green);
+    display: grid; place-items: center; color: white; font-size: 15px; font-weight: 700;
+  }
+  li.item .name { flex: 1; font-size: 1.05rem; padding: 14px 0; word-break: break-word; }
+  li.item .del {
+    flex: none; border: 0; background: none; color: #c4c4c4; font-size: 1.4rem;
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+  }
+  li.item .del:active { background: #f1f1f1; color: #d32f2f; }
+  li.item.checked { background: #f6f6f6; }
+  li.item.checked .name { color: var(--muted); text-decoration: line-through; }
+  li.item.checked .box { background: #bdbdbd; border-color: #bdbdbd; }
+  li.item.flash { animation: flash .9s ease; }
+  @keyframes flash { from { background: #c8e6c9; } }
+
+  .divider {
+    display: flex; align-items: center; gap: 10px; padding: 18px 16px 8px;
+    color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 2px; background: #cfcfcf; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+
+  dialog { border: 0; border-radius: 14px; padding: 22px; max-width: 340px; width: 90%; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  dialog p { margin: 0 0 16px; color: #555; line-height: 1.4; font-size: .95rem; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
+  dialog button { border: 0; border-radius: 8px; padding: 10px 16px; font-size: .95rem; cursor: pointer; }
+  .primary { background: var(--green); color: white; }
+  .plain { background: #eee; color: #333; }
+  footer { height: 80px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grocery List</h1>
+  <button id="syncBtn" type="button"><span id="syncDot"></span><span id="syncText">Local</span></button>
+</header>
+
+<form class="add" id="addForm" autocomplete="off">
+  <input id="addInput" placeholder="Add an item…" enterkeyhint="done" aria-label="New item">
+  <button type="submit" aria-label="Add">+</button>
+</form>
+
+<ul id="unchecked"></ul>
+<div class="divider" id="divider" hidden>Checked</div>
+<ul id="checked"></ul>
+<div class="empty" id="empty" hidden>Your list is empty. Add something above.</div>
+<footer></footer>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle"></h2>
+  <p id="dlgText"></p>
+  <div class="row" id="dlgButtons"></div>
+</dialog>
+
+<script type="module">
+/* ------------------------------------------------------------------
+   FIREBASE SETUP
+   Paste your Firebase web config between the braces below to turn on
+   online sync. While it is empty, the list is saved on this phone only.
+   ------------------------------------------------------------------ */
+const firebaseConfig = {
+};
+
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+let items = new Map();          // id -> {name, checked}
+let mode = "local";             // "local" | "cloud"
+let cloud = null;               // firebase helpers when signed in
+
+const $ = (id) => document.getElementById(id);
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true });
+
+/* ---------- rendering ---------- */
+function render(flashId) {
+  const all = [...items.entries()].map(([id, v]) => ({ id, ...v }));
+  const open = all.filter((i) => !i.checked).sort(byName);
+  const done = all.filter((i) => i.checked).sort(byName);
+
+  // remember positions for a smooth move animation
+  const before = new Map();
+  document.querySelectorAll("li.item").forEach((li) => before.set(li.dataset.id, li.getBoundingClientRect().top));
+
+  $("unchecked").replaceChildren(...open.map(row));
+  $("checked").replaceChildren(...done.map(row));
+  $("divider").hidden = done.length === 0;
+  $("divider").textContent = `Checked (${done.length})`;
+  $("empty").hidden = all.length > 0;
+
+  document.querySelectorAll("li.item").forEach((li) => {
+    const old = before.get(li.dataset.id);
+    if (old === undefined) return;
+    const dy = old - li.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) return;
+    li.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }],
+               { duration: 280, easing: "ease-out" });
+  });
+  if (flashId) {
+    const li = document.querySelector(`li[data-id="${CSS.escape(flashId)}"]`);
+    if (li) { li.classList.add("flash"); li.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  }
+}
+
+function row(item) {
+  const li = document.createElement("li");
+  li.className = "item" + (item.checked ? " checked" : "");
+  li.dataset.id = item.id;
+  li.innerHTML = `<span class="box">${item.checked ? "✓" : ""}</span><span class="name"></span>
+                  <button class="del" type="button" aria-label="Delete">×</button>`;
+  li.querySelector(".name").textContent = item.name;
+  li.addEventListener("click", (e) => {
+    if (e.target.closest(".del")) return;
+    toggle(item.id);
+  });
+  li.querySelector(".del").addEventListener("click", () => confirmDelete(item));
+  return li;
+}
+
+/* ---------- actions ---------- */
+function addItem(raw) {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return;
+  // if it's already on the list, just un-check it instead of adding a duplicate
+  for (const [id, v] of items) {
+    if (v.name.toLowerCase() === name.toLowerCase()) {
+      if (v.checked) save(id, { ...v, checked: false }, true);
+      else render(id);
+      return;
+    }
+  }
+  const id = crypto.randomUUID();
+  save(id, { name, checked: false }, true);
+}
+
+function toggle(id) {
+  const v = items.get(id);
+  if (v) save(id, { ...v, checked: !v.checked }, !v.checked ? false : true);
+}
+
+function confirmDelete(item) {
+  ask(`Delete "${item.name}"?`, "This removes it from the list completely.",
+      [["Cancel", "plain"], ["Delete", "primary", () => remove(item.id)]]);
+}
+
+function save(id, value, flash) {
+  items.set(id, value);
+  render(flash ? id : null);
+  if (mode === "cloud") cloud.put(id, value);
+  else saveLocal();
+}
+
+function remove(id) {
+  items.delete(id);
+  render();
+  if (mode === "cloud") cloud.del(id);
+  else saveLocal();
+}
+
+/* ---------- local storage ---------- */
+const LS_KEY = "grocery-items-v1";
+function loadLocal() {
+  try { items = new Map(Object.entries(JSON.parse(localStorage.getItem(LS_KEY) || "{}"))); }
+  catch { items = new Map(); }
+}
+function saveLocal() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries(items))); } catch {}
+}
+
+/* ---------- sync status + dialog ---------- */
+function setStatus(state, text) {
+  $("syncDot").className = state;
+  $("syncText").textContent = text;
+}
+function ask(title, text, buttons) {
+  $("dlgTitle").textContent = title;
+  $("dlgText").textContent = text;
+  $("dlgButtons").replaceChildren(...buttons.map(([label, cls, fn]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = cls;
+    b.onclick = () => { $("dlg").close(); fn && fn(); };
+    return b;
+  }));
+  $("dlg").showModal();
+}
+
+/* ---------- Firebase (only if configured) ---------- */
+async function startCloud() {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import(FB + "firebase-app.js"),
+    import(FB + "firebase-auth.js"),
+    import(FB + "firebase-firestore.js"),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const a = auth.getAuth(app);
+  const db = fs.initializeFirestore(app, {
+    localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
+  });
+  let unsub = null;
+
+  const signIn = async () => {
+    try { await auth.signInWithPopup(a, new auth.GoogleAuthProvider()); }
+    catch (e) { if (e.code !== "auth/popup-closed-by-user") ask("Sign-in problem", e.message, [["OK", "primary"]]); }
+  };
+
+  $("syncBtn").onclick = () => {
+    if (a.currentUser) {
+      ask("Synced", `Signed in as ${a.currentUser.email}. Your list is saved online.`,
+          [["Sign out", "plain", () => auth.signOut(a)], ["OK", "primary"]]);
+    } else signIn();
+  };
+
+  auth.onAuthStateChanged(a, async (user) => {
+    if (unsub) { unsub(); unsub = null; }
+    if (!user) {
+      mode = "local"; cloud = null; loadLocal(); render();
+      setStatus("off", "Sign in to sync");
+      return;
+    }
+    const col = fs.collection(db, "users", user.uid, "items");
+    cloud = {
+      put: (id, v) => fs.setDoc(fs.doc(col, id), { ...v, updated: fs.serverTimestamp() }),
+      del: (id) => fs.deleteDoc(fs.doc(col, id)),
+    };
+
+    // first sign-in on this phone: move anything saved locally up to the cloud
+    loadLocal();
+    const pending = [...items.entries()];
+    if (pending.length) {
+      await Promise.all(pending.map(([id, v]) => cloud.put(id, v)));
+      localStorage.removeItem(LS_KEY);
+    }
+
+    mode = "cloud";
+    setStatus("on", "Synced");
+    unsub = fs.onSnapshot(col, { includeMetadataChanges: true }, (snap) => {
+      items = new Map(snap.docs.map((d) => [d.id, { name: d.data().name, checked: !!d.data().checked }]));
+      render();
+      setStatus(snap.metadata.fromCache ? "" : "on", snap.metadata.fromCache ? "Offline" : "Synced");
+    });
+  });
+}
+
+/* ---------- start ---------- */
+$("addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  addItem($("addInput").value);
+  $("addInput").value = "";
+  $("addInput").focus();
+});
+
+loadLocal();
+render();
+
+if (Object.keys(firebaseConfig).length) {
+  setStatus("", "Connecting…");
+  startCloud().catch((e) => { setStatus("off", "Sync error"); console.error(e); });
+} else {
+  setStatus("off", "This phone only");
+  $("syncBtn").onclick = () => ask("Not synced yet",
+    "Your list is saved on this phone only. Add your Firebase settings to the app to sync it online.",
+    [["OK", "primary"]]);
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
