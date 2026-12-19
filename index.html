@@ -380,6 +380,9 @@ if (Object.keys(firebaseConfig).length) {
     [["OK", "primary"]]);
 }
 
+// keep the installed app upright even if the phone turns sideways
+try { screen.orientation.lock("portrait").catch(() => {}); } catch {}
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
