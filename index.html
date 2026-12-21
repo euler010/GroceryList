@@ -38,10 +38,11 @@
 
   #addBtn {
     width: 40px; height: 40px; border: 0; border-radius: 10px; flex: none;
-    background: white; color: var(--green); font-size: 1.7rem; line-height: 1;
+    background: var(--green); color: white; font-size: 1.7rem; line-height: 1;
+    border: 1.5px solid rgba(255,255,255,.45);
     display: grid; place-items: center; cursor: pointer;
   }
-  #addBtn:active { background: var(--green-light); }
+  #addBtn:active { background: rgba(255,255,255,.15); }
   .add { display: flex; gap: 8px; margin-top: 10px; }
   .add[hidden] { display: none; }
   .add input {
