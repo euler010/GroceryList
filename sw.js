@@ -1,6 +1,6 @@
 // Keeps the app opening even with no signal. Always tries the network first
 // so updates show up right away, falling back to the saved copy when offline.
-const CACHE = "grocery-v10";
+const CACHE = "grocery-v11";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
