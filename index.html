@@ -22,9 +22,10 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header {
     position: sticky; top: 0; z-index: 5; background: var(--green); color: white;
-    padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;
   }
+  header .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  header .right { display: flex; align-items: center; gap: 10px; }
   header h1 { margin: 0; font-size: 1.3rem; font-weight: 650; }
   header, .divider, dialog h2 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #syncBtn {
@@ -35,19 +36,22 @@
   #syncDot.on { background: #a5ff9e; }
   #syncDot.off { background: #ff8a80; }
 
-  .add {
-    position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 4;
-    display: flex; gap: 8px; padding: 12px 16px; background: var(--bg);
-    border-bottom: 1px solid var(--line);
+  #addBtn {
+    width: 40px; height: 40px; border: 0; border-radius: 10px; flex: none;
+    background: white; color: var(--green); font-size: 1.7rem; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
   }
+  #addBtn:active { background: var(--green-light); }
+  .add { display: flex; gap: 8px; margin-top: 10px; }
+  .add[hidden] { display: none; }
   .add input {
-    flex: 1; font-size: 1.05rem; padding: 12px 14px; border: 1px solid #ccc;
-    border-radius: 10px; outline: none; background: white;
+    flex: 1; min-width: 0; font-size: 1rem; padding: 10px 12px; border: 0;
+    border-radius: 10px; outline: none; background: white; color: var(--text);
   }
-  .add input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
-  .add button {
-    font-size: 1.5rem; width: 50px; border: 0; border-radius: 10px;
-    background: var(--green); color: white; cursor: pointer;
+  .add input:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+  #addDone {
+    border: 0; border-radius: 10px; padding: 0 14px; font-size: .95rem;
+    background: rgba(255,255,255,.18); color: white; cursor: pointer;
   }
 
   ul { list-style: none; margin: 0; padding: 0; }
@@ -94,6 +98,8 @@
     color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em;
   }
   .divider::before, .divider::after { content: ""; flex: 1; height: 2px; background: #cfcfcf; }
+  .divider[hidden], .empty[hidden] { display: none; }
+  li.item { scroll-margin-top: 130px; scroll-margin-bottom: 20px; }
   .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
 
   dialog { border: 0; border-radius: 14px; padding: 22px; max-width: 340px; width: 90%; }
@@ -109,14 +115,18 @@
 </head>
 <body>
 <header>
-  <h1>Shopping List</h1>
-  <button id="syncBtn" type="button"><span id="syncDot"></span><span id="syncText">Local</span></button>
+  <div class="bar">
+    <h1>Shopping List</h1>
+    <div class="right">
+      <button id="syncBtn" type="button"><span id="syncDot"></span><span id="syncText">Local</span></button>
+      <button id="addBtn" type="button" aria-label="Add items">+</button>
+    </div>
+  </div>
+  <form class="add" id="addForm" autocomplete="off" hidden>
+    <input id="addInput" autocapitalize="sentences" placeholder="Add an item…" enterkeyhint="enter" aria-label="New item">
+    <button type="button" id="addDone">Done</button>
+  </form>
 </header>
-
-<form class="add" id="addForm" autocomplete="off">
-  <input id="addInput" autocapitalize="sentences" placeholder="Add an item…" enterkeyhint="done" aria-label="New item">
-  <button type="submit" aria-label="Add">+</button>
-</form>
 
 <ul id="unchecked"></ul>
 <div class="divider" id="divider" hidden>Checked</div>
@@ -360,12 +370,33 @@ $("editCancel").addEventListener("click", () => $("editDlg").close());
 $("editDelete").addEventListener("click", () => { $("editDlg").close(); remove(editingId); });
 $("editInput").addEventListener("input", () => { $("editError").textContent = ""; });
 
+// "+" opens the add row; Enter adds an item and keeps the row open for the next one.
+// The row closes on Done, on Enter with an empty box, or when you tap anywhere else.
+function openAdd() {
+  $("addForm").hidden = false;
+  $("addInput").focus();
+}
+function closeAdd() {
+  if ($("addForm").hidden) return;
+  addItem($("addInput").value);
+  $("addInput").value = "";
+  $("addForm").hidden = true;
+  $("addInput").blur();
+}
+$("addBtn").addEventListener("pointerdown", (e) => e.preventDefault());
+$("addBtn").addEventListener("click", () => ($("addForm").hidden ? openAdd() : $("addInput").focus()));
+$("addDone").addEventListener("pointerdown", (e) => e.preventDefault());
+$("addDone").addEventListener("click", closeAdd);
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
+  if (!$("addInput").value.trim()) return closeAdd();
   addItem($("addInput").value);
   $("addInput").value = "";
   $("addInput").focus();
 });
+$("addInput").addEventListener("blur", () => setTimeout(() => {
+  if (document.activeElement !== $("addInput")) closeAdd();
+}, 0));
 
 loadLocal();
 render();
