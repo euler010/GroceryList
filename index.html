@@ -392,7 +392,9 @@ async function startCloud() {
     catch (e) { if (e.code !== "auth/popup-closed-by-user") ask("Sign-in problem", e.message, [["OK", "primary"]]); }
   };
 
-  $("syncBtn").onclick = () => {
+  // tap: get the newest version of the app (or sign in, if signed out); press and hold: account / sign out
+  $("syncBtn").onclick = () => (a.currentUser ? updateApp() : signIn());
+  showAccount = () => {
     if (a.currentUser) {
       ask("Synced", `Signed in as ${a.currentUser.email}. Your list is saved online.`,
           [["Sign out", "plain", () => auth.signOut(a)], ["OK", "primary"]]);
@@ -429,6 +431,31 @@ async function startCloud() {
     });
   });
 }
+
+/* ---------- updating the app ---------- */
+let showAccount = () => {};
+async function updateApp() {
+  if (!navigator.onLine) {
+    ask("You're offline", "Connect to the internet to get the newest version of the app.", [["OK", "primary"]]);
+    return;
+  }
+  setStatus("", "Updating…");
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update();                               // fetch the newest offline helper
+    await Promise.all(["./", "index.html", "emoji.json"].map((f) => fetch(f, { cache: "reload" })));
+  } catch {}
+  location.reload();
+}
+// press and hold the badge (or right-click on a computer) for the account box
+(() => {
+  const btn = $("syncBtn");
+  let timer = null, held = false;
+  btn.addEventListener("pointerdown", () => { held = false; timer = setTimeout(() => { held = true; showAccount(); }, 600); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, () => clearTimeout(timer)));
+  btn.addEventListener("click", (e) => { if (held) { e.stopImmediatePropagation(); e.preventDefault(); held = false; } }, true);
+  btn.addEventListener("contextmenu", (e) => { e.preventDefault(); clearTimeout(timer); held = false; showAccount(); });
+})();
 
 /* ---------- start ---------- */
 $("editForm").addEventListener("submit", (e) => { e.preventDefault(); saveEdit(); });
@@ -675,6 +702,7 @@ render();
 
 if (Object.keys(firebaseConfig).length) {
   setStatus("", "Connecting…");
+  $("syncBtn").onclick = updateApp;          // until sign-in is known, a tap still updates the app
   startCloud().catch((e) => { setStatus("off", "Sync error"); console.error(e); });
 } else {
   setStatus("off", "This phone only");
