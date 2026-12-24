@@ -489,10 +489,13 @@ const CUSTOM_ICONS = {
   "~deodorant":   { src: "icons/deodorant.svg", name: "Deodorant",
                     words: ["deodorant", "deodorants", "antiperspirant", "rollon", "degree", "dove", "secret", "speed", "stick"] },
   "~shredded-cheese": { src: "icons/shredded-cheese.svg", name: "Shredded cheese",
-                    words: ["shredded", "grated", "cheddar", "mozzarella", "colby", "jack", "mexican", "blend", "taco", "parmesan"],
+                    words: ["shredded", "grated", "cheddar", "mozzarella", "colby", "mexican", "blend", "taco", "parmesan"],
                     also: ["cheese", "cheeses"] },   // "also" words suggest it after the regular emoji
   "~egg":         { src: "icons/egg.svg", name: "White egg",
                     words: ["egg", "eggs", "dozen", "omelet", "omelette"] },
+  "~pepper-jack": { src: "icons/pepper-jack.svg", name: "Pepper jack cheese",
+                    words: ["pepperjack", "monterey", "jack"],
+                    phrases: ["pepper jack", "pepperjack"] },   // whole phrases that put it first
 };
 function setIcon(el, icon) {
   const c = CUSTOM_ICONS[icon];
@@ -542,6 +545,9 @@ function suggest(text, n = 8) {
       }
     }
   }
+  const whole = text.toLowerCase().replace(/\s+/g, " ");
+  for (const [id, c] of Object.entries(CUSTOM_ICONS))
+    if ((c.phrases || []).some((ph) => whole.includes(ph))) bump(id, 300);
   return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([ch]) => ch);
 }
 
