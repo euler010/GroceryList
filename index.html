@@ -500,16 +500,20 @@ const CUSTOM_ICONS = {
                     words: ["soda", "sodas", "pop", "cola", "coke", "pepsi", "sprite", "rootbeer", "liter", "bottle"],
                     phrases: ["soft drink", "root beer", "2 liter", "dr pepper", "mountain dew"] },
 };
+// A custom icon "~name" always lives at icons/name.svg, so even an older copy of the app
+// can show icons that were added after it was installed.
+const customSrc = (icon) => (CUSTOM_ICONS[icon] || {}).src || `icons/${icon.slice(1).replace(/[^a-z0-9-]/g, "")}.svg`;
+const customName = (icon) => (CUSTOM_ICONS[icon] || {}).name || icon.slice(1).replace(/-/g, " ");
 function setIcon(el, icon) {
-  const c = CUSTOM_ICONS[icon];
-  if (c) {
+  if (icon && icon.startsWith("~")) {
     const img = document.createElement("img");
-    img.src = c.src; img.alt = c.name; img.className = "ci";
+    img.src = customSrc(icon); img.alt = customName(icon); img.className = "ci";
+    img.onerror = () => img.replaceWith("");          // file missing: show a blank instead of a broken picture
     el.replaceChildren(img);
   } else el.textContent = icon || "";
 }
-const iconHTML = (icon) => CUSTOM_ICONS[icon]
-  ? `<img class="ci" src="${CUSTOM_ICONS[icon].src}" alt="${CUSTOM_ICONS[icon].name}">` : icon;
+const iconHTML = (icon) => icon.startsWith("~")
+  ? `<img class="ci" src="${customSrc(icon)}" alt="${customName(icon)}">` : icon;
 
 let emojiData = null, emojiList = [], emojiExtra = {};
 let picking = null;          // "add" | "edit" while the picker is open
