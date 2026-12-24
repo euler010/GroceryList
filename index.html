@@ -89,15 +89,16 @@
   #editDlg .row { align-items: center; }
 
   /* emoji suggestions */
-  .sugg { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
   .sugg::-webkit-scrollbar { display: none; }
   .sugg[hidden] { display: none; }
   .sugg button {
-    flex: none; height: 40px; min-width: 40px; padding: 0 8px; border-radius: 10px; cursor: pointer;
-    font-size: 1.35rem; line-height: 1; display: grid; place-items: center;
+    flex: none; height: 38px; min-width: 38px; padding: 0 3px; border-radius: 10px; cursor: pointer;
+    font-size: 1.3rem; line-height: 1; display: grid; place-items: center;
   }
   header .sugg button { border: 1.5px solid transparent; background: rgba(255,255,255,.14); color: white; }
   header .sugg button.on { background: white; border-color: white; }
+  .sugg .more { padding: 0 9px; }
   header .sugg .more { font-size: .85rem; }
   #editSugg button { border: 1.5px solid transparent; background: #f1f1f4; color: #333; }
   #editSugg button.on { border-color: var(--green); background: var(--green-light); }
@@ -517,9 +518,10 @@ function suggest(text, n = 8) {
 
 // draw a row of suggestion buttons; the chosen icon stays visible even if it isn't a suggestion
 function fillSugg(box, text, chosen, onChoose, onMore) {
+  const max = box.id === "addSugg" ? 6 : 8;     // the add row fits about 7 buttons across a phone
   const draw = () => {
-    let list = suggest(text);
-    if (chosen && !list.includes(chosen)) list = [chosen, ...list.slice(0, 7)];
+    let list = suggest(text, max);
+    if (chosen && !list.includes(chosen)) list = [chosen, ...list.slice(0, max - 1)];
     const btns = list.map((ch) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = ch;
@@ -529,7 +531,7 @@ function fillSugg(box, text, chosen, onChoose, onMore) {
       return b;
     });
     const more = document.createElement("button");
-    more.type = "button"; more.className = "more"; more.textContent = "More…";
+    more.type = "button"; more.className = "more"; more.textContent = "More";
     more.onclick = onMore;
     box.replaceChildren(...btns, more);
   };
