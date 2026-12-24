@@ -71,6 +71,8 @@
     width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--green);
     display: grid; place-items: center; color: white; font-size: 14px; font-weight: 700;
   }
+  li.item .icon { flex: none; width: 28px; margin-right: 8px; font-size: 1.3rem; text-align: center; line-height: 1; }
+  li.item.checked .icon { filter: grayscale(1); opacity: .45; }
   li.item .name { flex: 1; font-size: 1rem; padding: 10px 0; word-break: break-word; }
   li.item .edit {
     flex: none; border: 0; background: none; color: #a8a8a8;
@@ -85,6 +87,47 @@
   #editInput:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
   #editError { color: #d32f2f; font-size: .85rem; min-height: 1.2em; margin: 0 0 10px; }
   #editDlg .row { align-items: center; }
+
+  /* emoji suggestions */
+  .sugg { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; }
+  .sugg::-webkit-scrollbar { display: none; }
+  .sugg[hidden] { display: none; }
+  .sugg button {
+    flex: none; height: 40px; min-width: 40px; padding: 0 8px; border-radius: 10px; cursor: pointer;
+    font-size: 1.35rem; line-height: 1; display: grid; place-items: center;
+  }
+  header .sugg button { border: 1.5px solid transparent; background: rgba(255,255,255,.14); color: white; }
+  header .sugg button.on { background: white; border-color: white; }
+  header .sugg .more { font-size: .85rem; }
+  #editSugg button { border: 1.5px solid transparent; background: #f1f1f4; color: #333; }
+  #editSugg button.on { border-color: var(--green); background: var(--green-light); }
+  #editSugg .more { font-size: .85rem; }
+  .editName { display: flex; gap: 8px; align-items: center; }
+  .editName #editInput { margin: 4px 0; }
+  #editIcon {
+    flex: none; width: 48px; height: 48px; border-radius: 10px; border: 1px solid #ccc;
+    background: white; font-size: 1.6rem; display: grid; place-items: center; cursor: pointer; color: #aaa; padding: 0;
+  }
+
+  /* emoji picker */
+  #pickDlg { padding: 0; width: 94%; max-width: 440px; height: 78vh; overflow: hidden; }
+  #pickDlg[open] { display: flex; flex-direction: column; }
+  .pickTop { padding: 14px 14px 8px; }
+  #pickSearch {
+    width: 100%; font-size: 1rem; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; outline: none;
+  }
+  #pickSearch:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+  #pickTabs { display: flex; justify-content: space-between; padding: 0 8px 6px; border-bottom: 1px solid var(--line); }
+  #pickTabs button { border: 0; background: none; font-size: 1.25rem; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+  #pickTabs button:active { background: #eee; }
+  #pickGrid { flex: 1; overflow-y: auto; padding: 4px 8px 10px; overscroll-behavior: contain; }
+  #pickGrid h3 { font-size: .75rem; color: var(--muted); font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; margin: 12px 6px 4px; }
+  #pickGrid .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  #pickGrid .cells button { border: 0; background: none; font-size: 1.6rem; height: 46px; border-radius: 10px; cursor: pointer; padding: 0; }
+  #pickGrid .cells button:active, #pickGrid .cells button.on { background: var(--green-light); }
+  #pickGrid .none { color: var(--muted); text-align: center; padding: 30px 10px; }
+  .pickBottom { display: flex; gap: 8px; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); }
   #editDelete {
     margin-right: auto; background: none; color: #d32f2f; padding: 8px;
     display: grid; place-items: center; border-radius: 50%;
@@ -128,6 +171,7 @@
     <input id="addInput" autocapitalize="sentences" placeholder="Add an item…" enterkeyhint="enter" aria-label="New item">
     <button type="button" id="addDone">Done</button>
   </form>
+  <div class="sugg" id="addSugg" hidden></div>
 </header>
 
 <ul id="unchecked"></ul>
@@ -138,7 +182,11 @@
 <dialog id="editDlg">
   <form method="dialog" id="editForm" autocomplete="off">
     <h2>Edit item</h2>
-    <input id="editInput" autocapitalize="sentences" aria-label="Item name" enterkeyhint="done">
+    <div class="editName">
+      <button type="button" id="editIcon" aria-label="Choose icon"></button>
+      <input id="editInput" autocapitalize="sentences" aria-label="Item name" enterkeyhint="done">
+    </div>
+    <div class="sugg" id="editSugg"></div>
     <p id="editError"></p>
     <div class="row">
       <button type="button" id="editDelete" aria-label="Delete item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg></button>
@@ -146,6 +194,16 @@
       <button type="submit" class="primary">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="pickDlg">
+  <div class="pickTop"><input id="pickSearch" placeholder="Search icons…" autocomplete="off" aria-label="Search icons"></div>
+  <div id="pickTabs"></div>
+  <div id="pickGrid"></div>
+  <div class="pickBottom">
+    <button type="button" class="plain" id="pickNone">No icon</button>
+    <button type="button" class="plain" id="pickCancel" autofocus>Cancel</button>
+  </div>
 </dialog>
 
 <dialog id="dlg">
@@ -211,28 +269,30 @@ function row(item) {
   const li = document.createElement("li");
   li.className = "item" + (item.checked ? " checked" : "");
   li.dataset.id = item.id;
-  li.innerHTML = `<button class="check" type="button" aria-label="${item.checked ? "Uncheck" : "Check"}"><span class="box">${item.checked ? "✓" : ""}</span></button><span class="name"></span>
+  li.innerHTML = `<button class="check" type="button" aria-label="${item.checked ? "Uncheck" : "Check"}"><span class="box">${item.checked ? "✓" : ""}</span></button><span class="icon"></span><span class="name"></span>
                   <button class="edit" type="button" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
   li.querySelector(".name").textContent = item.name;
+  li.querySelector(".icon").textContent = item.icon || "";
   li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
   return li;
 }
 
 /* ---------- actions ---------- */
-function addItem(raw) {
+function addItem(raw, icon) {
   const name = raw.trim().replace(/\s+/g, " ");
   if (!name) return;
-  // if it's already on the list, just un-check it instead of adding a duplicate
+  // if it's already on the list, just un-check it (and take the new icon) instead of adding a duplicate
   for (const [id, v] of items) {
     if (v.name.toLowerCase() === name.toLowerCase()) {
-      if (v.checked) save(id, { ...v, checked: false }, true);
+      const next = { ...v, checked: false, icon: icon || v.icon || null };
+      if (v.checked || next.icon !== v.icon) save(id, next, true);
       else render(id);
       return;
     }
   }
   const id = crypto.randomUUID();
-  save(id, { name, checked: false }, true);
+  save(id, { name, checked: false, icon: icon || null }, true);
 }
 
 function toggle(id) {
@@ -245,8 +305,11 @@ function openEdit(id) {
   const v = items.get(id);
   if (!v) return;
   editingId = id;
+  editIcon = v.icon || null;
   $("editInput").value = v.name;
   $("editError").textContent = "";
+  showEditIcon();
+  fillSugg($("editSugg"), v.name, editIcon, chooseEditIcon, () => pickFor("edit"));
   $("editDlg").showModal();
   $("editInput").focus();
   $("editInput").select();
@@ -264,7 +327,7 @@ function saveEdit() {
     }
   }
   $("editDlg").close();
-  if (name !== v.name) save(editingId, { ...v, name }, true);
+  if (name !== v.name || (editIcon || null) !== (v.icon || null)) save(editingId, { ...v, name, icon: editIcon || null }, true);
 }
 
 function save(id, value, flash) {
@@ -343,7 +406,7 @@ async function startCloud() {
     }
     const col = fs.collection(db, "users", user.uid, "items");
     cloud = {
-      put: (id, v) => fs.setDoc(fs.doc(col, id), { ...v, updated: fs.serverTimestamp() }),
+      put: (id, v) => fs.setDoc(fs.doc(col, id), { name: v.name, checked: !!v.checked, icon: v.icon || null, updated: fs.serverTimestamp() }),
       del: (id) => fs.deleteDoc(fs.doc(col, id)),
     };
 
@@ -358,7 +421,7 @@ async function startCloud() {
     mode = "cloud";
     setStatus("on", "Synced");
     unsub = fs.onSnapshot(col, { includeMetadataChanges: true }, (snap) => {
-      items = new Map(snap.docs.map((d) => [d.id, { name: d.data().name, checked: !!d.data().checked }]));
+      items = new Map(snap.docs.map((d) => [d.id, { name: d.data().name, checked: !!d.data().checked, icon: d.data().icon || null }]));
       render();
       setStatus(snap.metadata.fromCache ? "" : "on", snap.metadata.fromCache ? "Offline" : "Synced");
     });
@@ -373,17 +436,35 @@ $("editInput").addEventListener("input", () => { $("editError").textContent = ""
 
 // "+" opens the add row; Enter adds an item and keeps the row open for the next one.
 // The row closes on Done, on Enter with an empty box, or when you tap anywhere else.
+let addIcon = null;
+function refreshAddSugg() {
+  fillSugg($("addSugg"), $("addInput").value, addIcon, (ch) => {
+    addIcon = addIcon === ch ? null : ch;
+    refreshAddSugg();
+  }, () => pickFor("add"));
+}
 function openAdd() {
   $("addForm").hidden = false;
+  $("addSugg").hidden = false;
+  addIcon = null;
+  refreshAddSugg();
   $("addInput").focus();
+}
+function addFromBox() {
+  addItem($("addInput").value, addIcon);
+  $("addInput").value = "";
+  addIcon = null;
+  refreshAddSugg();
 }
 function closeAdd() {
   if ($("addForm").hidden) return;
-  addItem($("addInput").value);
-  $("addInput").value = "";
+  addFromBox();
   $("addForm").hidden = true;
+  $("addSugg").hidden = true;
   $("addInput").blur();
 }
+$("addInput").addEventListener("input", refreshAddSugg);
+$("addSugg").addEventListener("pointerdown", (e) => e.preventDefault());
 $("addBtn").addEventListener("pointerdown", (e) => e.preventDefault());
 $("addBtn").addEventListener("click", () => ($("addForm").hidden ? openAdd() : $("addInput").focus()));
 $("addDone").addEventListener("pointerdown", (e) => e.preventDefault());
@@ -391,13 +472,159 @@ $("addDone").addEventListener("click", closeAdd);
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!$("addInput").value.trim()) return closeAdd();
-  addItem($("addInput").value);
-  $("addInput").value = "";
+  addFromBox();
   $("addInput").focus();
 });
 $("addInput").addEventListener("blur", () => setTimeout(() => {
-  if (document.activeElement !== $("addInput")) closeAdd();
+  if (document.activeElement !== $("addInput") && !picking) closeAdd();
 }, 0));
+
+/* ---------- icons (emoji) ---------- */
+let emojiData = null, emojiList = [], emojiExtra = {};
+let picking = null;          // "add" | "edit" while the picker is open
+let editIcon = null;
+
+function loadEmoji() {
+  if (!emojiData) {
+    emojiData = fetch("emoji.json").then((r) => r.json()).then((d) => {
+      emojiExtra = d.extra;
+      emojiList = d.groups.flatMap((g) => g.emoji.map(([ch, w]) => ({ ch, words: w.split(" "), group: g.name,
+        weak: g.name === "People & Body" || g.name === "Smileys & Emotion" })));
+      return d;
+    }).catch((e) => { emojiData = null; throw e; });
+  }
+  return emojiData;
+}
+
+// best-matching icons for what's been typed, best first
+function suggest(text, n = 8) {
+  const tokens = text.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+  if (!tokens.length || !emojiList.length) return [];
+  const score = new Map();
+  const bump = (ch, pts) => score.set(ch, (score.get(ch) || 0) + pts);
+  for (const t of tokens) {
+    const forms = new Set([t, t.replace(/ies$/, "y"), t.replace(/es$/, ""), t.replace(/s$/, "")]);
+    for (const f of forms) (emojiExtra[f] || []).forEach((ch, i) => bump(ch, 100 - i * 10));
+    for (const e of emojiList) {
+      for (const w of e.words) {
+        if (forms.has(w)) { bump(e.ch, e.weak ? 4 : 12); break; }
+        if (t.length >= 3 && w.startsWith(t)) { bump(e.ch, e.weak ? 1 : 3); break; }
+      }
+    }
+  }
+  return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([ch]) => ch);
+}
+
+// draw a row of suggestion buttons; the chosen icon stays visible even if it isn't a suggestion
+function fillSugg(box, text, chosen, onChoose, onMore) {
+  const draw = () => {
+    let list = suggest(text);
+    if (chosen && !list.includes(chosen)) list = [chosen, ...list.slice(0, 7)];
+    const btns = list.map((ch) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = ch;
+      b.className = ch === chosen ? "on" : "";
+      b.setAttribute("aria-label", "Use icon " + ch);
+      b.onclick = () => onChoose(ch);
+      return b;
+    });
+    const more = document.createElement("button");
+    more.type = "button"; more.className = "more"; more.textContent = "More…";
+    more.onclick = onMore;
+    box.replaceChildren(...btns, more);
+  };
+  draw();
+  if (!emojiList.length) loadEmoji().then(draw).catch(() => {});
+}
+
+function showEditIcon() {
+  const b = $("editIcon");
+  if (editIcon) b.textContent = editIcon;
+  else b.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>`;
+}
+function chooseEditIcon(ch) {
+  editIcon = editIcon === ch ? null : ch;
+  showEditIcon();
+  fillSugg($("editSugg"), $("editInput").value, editIcon, chooseEditIcon, () => pickFor("edit"));
+}
+$("editIcon").addEventListener("click", () => pickFor("edit"));
+$("editInput").addEventListener("input", () =>
+  fillSugg($("editSugg"), $("editInput").value, editIcon, chooseEditIcon, () => pickFor("edit")));
+
+/* full picker */
+const TAB_ICONS = { "Smileys & Emotion": "😀", "People & Body": "👋", "Animals & Nature": "🐻", "Food & Drink": "🍎",
+  "Travel & Places": "🚗", "Activities": "⚽", "Objects": "💡", "Symbols": "💟", "Flags": "🏁" };
+let pickerBuilt = false;
+
+async function pickFor(target) {
+  picking = target;
+  const current = target === "add" ? addIcon : editIcon;
+  $("pickSearch").value = "";
+  $("pickDlg").showModal();
+  $("pickGrid").innerHTML = `<div class="none">Loading icons…</div>`;
+  try { await loadEmoji(); } catch { $("pickGrid").innerHTML = `<div class="none">Couldn't load icons. Check your connection.</div>`; return; }
+  buildPicker();
+  drawGrid("", current);
+}
+
+function buildPicker() {
+  if (pickerBuilt) return;
+  pickerBuilt = true;
+  const groups = [...new Set(emojiList.map((e) => e.group))];
+  $("pickTabs").replaceChildren(...groups.map((g) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = TAB_ICONS[g] || "•"; b.title = g; b.setAttribute("aria-label", g);
+    b.onclick = () => {
+      if ($("pickSearch").value) { $("pickSearch").value = ""; drawGrid(""); }
+      const h = $("pickGrid").querySelector(`h3[data-g="${CSS.escape(g)}"]`);
+      if (h) $("pickGrid").scrollTo({ top: h.offsetTop - $("pickGrid").offsetTop - 4 });
+    };
+    return b;
+  }));
+}
+
+function drawGrid(query, current) {
+  const q = query.trim().toLowerCase();
+  const grid = $("pickGrid");
+  const cell = (ch) => `<button type="button" data-ch="${ch}" class="${ch === current ? "on" : ""}">${ch}</button>`;
+  if (q) {
+    const hits = [...new Set([...suggest(q, 40), ...emojiList
+      .filter((e) => e.words.some((w) => w.startsWith(q.split(" ")[0]))).map((e) => e.ch)])];
+    grid.innerHTML = hits.length ? `<div class="cells">${hits.map(cell).join("")}</div>`
+                                 : `<div class="none">No icons match "${q.replace(/[<>&"]/g, "")}".</div>`;
+  } else {
+    const groups = [...new Set(emojiList.map((e) => e.group))];
+    grid.innerHTML = groups.map((g) =>
+      `<h3 data-g="${g.replace(/"/g, "")}">${g}</h3><div class="cells">${
+        emojiList.filter((e) => e.group === g).map((e) => cell(e.ch)).join("")}</div>`).join("");
+  }
+  grid.scrollTop = 0;
+}
+
+function finishPick(ch) {
+  const target = picking;
+  $("pickDlg").close();
+  picking = null;
+  if (ch === undefined) {                 // cancelled
+    if (target === "add") $("addInput").focus();
+    return;
+  }
+  if (target === "add") { addIcon = ch; refreshAddSugg(); $("addInput").focus(); }
+  else {
+    editIcon = ch;
+    showEditIcon();
+    fillSugg($("editSugg"), $("editInput").value, editIcon, chooseEditIcon, () => pickFor("edit"));
+  }
+}
+$("pickGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-ch]");
+  if (b) finishPick(b.dataset.ch);
+});
+$("pickSearch").addEventListener("input", () => drawGrid($("pickSearch").value, picking === "add" ? addIcon : editIcon));
+$("pickNone").addEventListener("click", () => finishPick(null));
+$("pickCancel").addEventListener("click", () => finishPick(undefined));
+$("pickDlg").addEventListener("cancel", (e) => { e.preventDefault(); finishPick(undefined); });
+loadEmoji().catch(() => {});
 
 loadLocal();
 render();
