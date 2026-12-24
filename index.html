@@ -488,6 +488,9 @@ const CUSTOM_ICONS = {
                     words: ["paper", "towel", "towels", "kitchen", "roll", "bounty", "viva", "spill"] },
   "~deodorant":   { src: "icons/deodorant.svg", name: "Deodorant",
                     words: ["deodorant", "deodorants", "antiperspirant", "rollon", "degree", "dove", "secret", "speed", "stick"] },
+  "~shredded-cheese": { src: "icons/shredded-cheese.svg", name: "Shredded cheese",
+                    words: ["shredded", "grated", "cheddar", "mozzarella", "colby", "jack", "mexican", "blend", "taco", "parmesan"],
+                    also: ["cheese", "cheeses"] },   // "also" words suggest it after the regular emoji
 };
 function setIcon(el, icon) {
   const c = CUSTOM_ICONS[icon];
@@ -510,7 +513,9 @@ function loadEmoji() {
       emojiExtra = d.extra;
       for (const [id, c] of Object.entries(CUSTOM_ICONS))
         for (const w of c.words) emojiExtra[w] = [id, ...(emojiExtra[w] || []).filter((x) => x !== id)];
-      const custom = Object.entries(CUSTOM_ICONS).map(([id, c]) => ({ ch: id, words: c.words, group: "Custom" }));
+      for (const [id, c] of Object.entries(CUSTOM_ICONS))
+        for (const w of c.also || []) emojiExtra[w] = [...(emojiExtra[w] || []).filter((x) => x !== id), id];
+      const custom = Object.entries(CUSTOM_ICONS).map(([id, c]) => ({ ch: id, words: [...c.words, ...(c.also || [])], group: "Custom" }));
       emojiList = custom.concat(d.groups.flatMap((g) => g.emoji.map(([ch, w]) => ({ ch, words: w.split(" "), group: g.name,
         weak: g.name === "People & Body" || g.name === "Smileys & Emotion" }))));
       return d;
