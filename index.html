@@ -72,6 +72,7 @@
     display: grid; place-items: center; color: white; font-size: 14px; font-weight: 700;
   }
   li.item .icon { flex: none; width: 28px; margin-right: 8px; font-size: 1.3rem; text-align: center; line-height: 1; }
+  .ci { width: 1.15em; height: 1.15em; display: block; margin: auto; }
   li.item.checked .icon { filter: grayscale(1); opacity: .45; }
   li.item .name { flex: 1; font-size: 1rem; padding: 10px 0; word-break: break-word; }
   li.item .edit {
@@ -273,7 +274,7 @@ function row(item) {
   li.innerHTML = `<button class="check" type="button" aria-label="${item.checked ? "Uncheck" : "Check"}"><span class="box">${item.checked ? "✓" : ""}</span></button><span class="icon"></span><span class="name"></span>
                   <button class="edit" type="button" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
   li.querySelector(".name").textContent = item.name;
-  li.querySelector(".icon").textContent = item.icon || "";
+  setIcon(li.querySelector(".icon"), item.icon);
   li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
   return li;
@@ -481,6 +482,22 @@ $("addInput").addEventListener("blur", () => setTimeout(() => {
 }, 0));
 
 /* ---------- icons (emoji) ---------- */
+// Icons we drew ourselves for things that have no emoji. Their ids start with "~".
+const CUSTOM_ICONS = {
+  "~paper-towel": { src: "icons/paper-towel.svg", name: "Paper towel",
+                    words: ["paper", "towel", "towels", "kitchen", "roll", "bounty", "viva", "spill"] },
+};
+function setIcon(el, icon) {
+  const c = CUSTOM_ICONS[icon];
+  if (c) {
+    const img = document.createElement("img");
+    img.src = c.src; img.alt = c.name; img.className = "ci";
+    el.replaceChildren(img);
+  } else el.textContent = icon || "";
+}
+const iconHTML = (icon) => CUSTOM_ICONS[icon]
+  ? `<img class="ci" src="${CUSTOM_ICONS[icon].src}" alt="${CUSTOM_ICONS[icon].name}">` : icon;
+
 let emojiData = null, emojiList = [], emojiExtra = {};
 let picking = null;          // "add" | "edit" while the picker is open
 let editIcon = null;
@@ -489,8 +506,11 @@ function loadEmoji() {
   if (!emojiData) {
     emojiData = fetch("emoji.json").then((r) => r.json()).then((d) => {
       emojiExtra = d.extra;
-      emojiList = d.groups.flatMap((g) => g.emoji.map(([ch, w]) => ({ ch, words: w.split(" "), group: g.name,
-        weak: g.name === "People & Body" || g.name === "Smileys & Emotion" })));
+      for (const [id, c] of Object.entries(CUSTOM_ICONS))
+        for (const w of c.words) emojiExtra[w] = [id, ...(emojiExtra[w] || []).filter((x) => x !== id)];
+      const custom = Object.entries(CUSTOM_ICONS).map(([id, c]) => ({ ch: id, words: c.words, group: "Custom" }));
+      emojiList = custom.concat(d.groups.flatMap((g) => g.emoji.map(([ch, w]) => ({ ch, words: w.split(" "), group: g.name,
+        weak: g.name === "People & Body" || g.name === "Smileys & Emotion" }))));
       return d;
     }).catch((e) => { emojiData = null; throw e; });
   }
@@ -524,7 +544,7 @@ function fillSugg(box, text, chosen, onChoose, onMore) {
     if (chosen && !list.includes(chosen)) list = [chosen, ...list.slice(0, max - 1)];
     const btns = list.map((ch) => {
       const b = document.createElement("button");
-      b.type = "button"; b.textContent = ch;
+      b.type = "button"; setIcon(b, ch);
       b.className = ch === chosen ? "on" : "";
       b.setAttribute("aria-label", "Use icon " + ch);
       b.onclick = () => onChoose(ch);
@@ -541,7 +561,7 @@ function fillSugg(box, text, chosen, onChoose, onMore) {
 
 function showEditIcon() {
   const b = $("editIcon");
-  if (editIcon) b.textContent = editIcon;
+  if (editIcon) setIcon(b, editIcon);
   else b.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>`;
 }
 function chooseEditIcon(ch) {
@@ -554,7 +574,7 @@ $("editInput").addEventListener("input", () =>
   fillSugg($("editSugg"), $("editInput").value, editIcon, chooseEditIcon, () => pickFor("edit")));
 
 /* full picker */
-const TAB_ICONS = { "Smileys & Emotion": "😀", "People & Body": "👋", "Animals & Nature": "🐻", "Food & Drink": "🍎",
+const TAB_ICONS = { "Custom": "~paper-towel", "Smileys & Emotion": "😀", "People & Body": "👋", "Animals & Nature": "🐻", "Food & Drink": "🍎",
   "Travel & Places": "🚗", "Activities": "⚽", "Objects": "💡", "Symbols": "💟", "Flags": "🏁" };
 let pickerBuilt = false;
 
@@ -575,7 +595,7 @@ function buildPicker() {
   const groups = [...new Set(emojiList.map((e) => e.group))];
   $("pickTabs").replaceChildren(...groups.map((g) => {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = TAB_ICONS[g] || "•"; b.title = g; b.setAttribute("aria-label", g);
+    b.type = "button"; setIcon(b, TAB_ICONS[g] || "•"); b.title = g; b.setAttribute("aria-label", g);
     b.onclick = () => {
       if ($("pickSearch").value) { $("pickSearch").value = ""; drawGrid(""); }
       const h = $("pickGrid").querySelector(`h3[data-g="${CSS.escape(g)}"]`);
@@ -588,7 +608,7 @@ function buildPicker() {
 function drawGrid(query, current) {
   const q = query.trim().toLowerCase();
   const grid = $("pickGrid");
-  const cell = (ch) => `<button type="button" data-ch="${ch}" class="${ch === current ? "on" : ""}">${ch}</button>`;
+  const cell = (ch) => `<button type="button" data-ch="${ch}" class="${ch === current ? "on" : ""}">${iconHTML(ch)}</button>`;
   if (q) {
     const hits = [...new Set([...suggest(q, 40), ...emojiList
       .filter((e) => e.words.some((w) => w.startsWith(q.split(" ")[0]))).map((e) => e.ch)])];
