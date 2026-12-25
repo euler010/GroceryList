@@ -27,8 +27,68 @@
     padding: calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;
   }
   header .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  header .right { display: flex; align-items: center; gap: 10px; }
-  header h1 { margin: 0; font-size: 1.3rem; font-weight: 650; }
+  header .right { display: flex; align-items: center; gap: 10px; flex: none; }
+  header .bar h1 { flex: 1 1 auto; }
+  header .bar { min-height: 40px; }
+  #addBtn[hidden] { display: none; }
+  header h1 { margin: 0; font-size: 1.3rem; font-weight: 650; min-width: 0; }
+  #titleBtn {
+    display: flex; align-items: center; gap: 6px; max-width: 100%; border: 0; background: none; color: white;
+    font: inherit; padding: 4px 6px; margin-left: -6px; border-radius: 8px; cursor: pointer;
+  }
+  #titleBtn:active { background: rgba(255,255,255,.12); }
+  #titleText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #titleCaret { flex: none; opacity: .8; transition: transform .2s; }
+  #titleBtn[aria-expanded="true"] #titleCaret { transform: rotate(180deg); }
+
+  /* list menu */
+  #menuShade { position: fixed; inset: 0; z-index: 4; background: rgba(0,0,0,.25); }
+  #menuShade[hidden], #listMenu[hidden] { display: none; }
+  #listMenu {
+    position: absolute; left: 10px; top: calc(100% - 4px); z-index: 7; width: min(330px, calc(100vw - 20px));
+    background: white; color: var(--text); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    padding: 6px; max-height: 70vh; overflow-y: auto;
+  }
+  .lm-row { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
+  .lm-row.on { background: var(--green-light); }
+  .lm-open {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none;
+    padding: 11px 8px; font-size: 1rem; color: var(--text); text-align: left; cursor: pointer; border-radius: 10px;
+  }
+  .lm-open .t { flex: none; color: var(--green); display: grid; place-items: center; }
+  .lm-open .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lm-def { flex: none; font-size: .7rem; font-weight: 600; letter-spacing: .03em; color: var(--green);
+    background: white; border: 1px solid #c5cfe8; border-radius: 999px; padding: 2px 7px; }
+  .lm-edit { flex: none; width: 40px; height: 40px; border: 0; background: none; color: #999; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; }
+  .lm-edit:active { background: #eee; }
+  .lm-add { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: var(--green);
+    font-size: 1rem; font-weight: 600; text-align: left; padding: 13px 10px 9px; margin-top: 4px; cursor: pointer; }
+
+  /* text and bulleted lists */
+  #textArea {
+    display: block; width: 100%; border: 0; outline: none; resize: none; background: white; color: var(--text);
+    font: inherit; font-size: 1.05rem; line-height: 1.65; padding: 14px 16px;
+    height: calc(100dvh - 60px - env(safe-area-inset-top)); 
+  }
+  #textArea[hidden] { display: none; }
+  #checkView[hidden] { display: none; }
+
+  /* new list / edit list dialogs */
+  .field { width: 100%; font-size: 1.05rem; padding: 12px 14px; margin: 4px 0 12px;
+    border: 1px solid #ccc; border-radius: 10px; outline: none; }
+  .field:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+  .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .types button { border: 1.5px solid #ddd; background: white; border-radius: 12px; padding: 12px 4px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .85rem; color: #444; cursor: pointer; }
+  .types button svg { color: var(--green); }
+  .types button.on { border-color: var(--green); background: var(--green-light); color: var(--green); font-weight: 600; }
+  .check-line { display: flex; align-items: center; gap: 10px; font-size: .95rem; color: #333; margin: 0 0 16px; cursor: pointer; }
+  .check-line input { width: 20px; height: 20px; accent-color: var(--green); }
+  .dlg-err { color: #d32f2f; font-size: .85rem; min-height: 1.1em; margin: -6px 0 8px; }
+  #listDelete { margin-right: auto; background: none; color: #d32f2f; padding: 8px; display: grid; place-items: center; border-radius: 50%; }
+  #listDelete:active { background: #fdecea; }
+  header { position: sticky; }
   header, .divider, dialog h2 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #syncBtn {
     background: rgba(255,255,255,.18); color: white; border: 0; border-radius: 999px;
@@ -163,7 +223,7 @@
 <body>
 <header>
   <div class="bar">
-    <h1>Shopping List</h1>
+    <h1><button id="titleBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="titleText">Shopping List</span><svg id="titleCaret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
     <div class="right">
       <button id="syncBtn" type="button"><span id="syncDot"></span><span id="syncText">Local</span></button>
       <button id="addBtn" type="button" aria-label="Add items">+</button>
@@ -174,12 +234,17 @@
     <button type="button" id="addDone">Done</button>
   </form>
   <div class="sugg" id="addSugg" hidden></div>
+  <div id="listMenu" hidden role="menu"></div>
 </header>
+<div id="menuShade" hidden></div>
 
-<ul id="unchecked"></ul>
-<div class="divider" id="divider" hidden>Checked</div>
-<ul id="checked"></ul>
-<div class="empty" id="empty" hidden>Your list is empty. Add something above.</div>
+<div id="checkView">
+  <ul id="unchecked"></ul>
+  <div class="divider" id="divider" hidden>Checked</div>
+  <ul id="checked"></ul>
+  <div class="empty" id="empty" hidden>This list is empty. Tap + to add something.</div>
+</div>
+<textarea id="textArea" hidden autocapitalize="sentences" aria-label="List text"></textarea>
 
 <dialog id="editDlg">
   <form method="dialog" id="editForm" autocomplete="off">
@@ -208,6 +273,37 @@
   </div>
 </dialog>
 
+<dialog id="newDlg">
+  <form method="dialog" id="newForm" autocomplete="off">
+    <h2>New list</h2>
+    <input id="newName" class="field" autocapitalize="sentences" placeholder="List name" aria-label="List name">
+    <div class="types" id="newTypes">
+      <button type="button" data-type="checklist"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>Checklist</button>
+      <button type="button" data-type="bullets"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.3" fill="currentColor"/><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="5" cy="18" r="1.3" fill="currentColor"/></svg>Bulleted text</button>
+      <button type="button" data-type="text"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10"/></svg>Text</button>
+    </div>
+    <p class="dlg-err" id="newErr"></p>
+    <div class="row">
+      <button type="button" class="plain" id="newCancel">Cancel</button>
+      <button type="submit" class="primary">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="listDlg">
+  <form method="dialog" id="listForm" autocomplete="off">
+    <h2>Edit list</h2>
+    <input id="listName" class="field" autocapitalize="sentences" aria-label="List name">
+    <label class="check-line"><input type="checkbox" id="listDefault"> Default list (opens when the app starts)</label>
+    <p class="dlg-err" id="listErr"></p>
+    <div class="row">
+      <button type="button" id="listDelete" aria-label="Delete list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg></button>
+      <button type="button" class="plain" id="listCancel">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg">
   <h2 id="dlgTitle"></h2>
   <p id="dlgText"></p>
@@ -230,15 +326,77 @@ const firebaseConfig = {
 };
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
-let items = new Map();          // id -> {name, checked}
+// Everything is stored as documents in one collection:
+//   items:  {name, checked, icon, list}        (no "list" = the original list, "main")
+//   lists:  {kind: "list", name, type, text, isDefault, created}   with ids "list-..."
+let docs = new Map();           // id -> document, for every list
+let items = new Map();          // id -> item, for the list on screen
+let currentList = "main";
+let pickedStartList = false;
 let mode = "local";             // "local" | "cloud"
 let cloud = null;               // firebase helpers when signed in
 
 const $ = (id) => document.getElementById(id);
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true });
 
+/* ---------- lists ---------- */
+const TYPE_ICON = {
+  checklist: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>`,
+  bullets: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.3" fill="currentColor"/><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="5" cy="18" r="1.3" fill="currentColor"/></svg>`,
+  text: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10"/></svg>`,
+};
+const listDocId = (id) => (id === "main" ? "list-main" : id);
+// every list, oldest first; the original list exists even before it has its own document
+function allLists() {
+  const out = [];
+  const main = docs.get("list-main");
+  if (!main || !main.deleted) out.push({ id: "main", name: "Shopping List", type: "checklist", created: 0, ...(main || {}) , id: "main" });
+  for (const [id, d] of docs) if (d.kind === "list" && id !== "list-main" && !d.deleted) out.push({ ...d, id });
+  return out.sort((a, b) => (a.created || 0) - (b.created || 0));
+}
+const getList = (id) => allLists().find((l) => l.id === id);
+function defaultListId() {
+  const ls = allLists();
+  return (ls.find((l) => l.isDefault) || ls[0] || { id: "main" }).id;
+}
+const isItem = (d) => !d.kind;
+function refreshItems() {
+  items = new Map([...docs].filter(([, d]) => isItem(d) && (d.list || "main") === currentList));
+}
+function switchList(id) {
+  flushText();
+  currentList = id;
+  if (!getList(currentList)) currentList = defaultListId();
+  closeAdd();
+  refreshItems();
+  textShownFor = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
 /* ---------- rendering ---------- */
+let textShownFor = null;        // which text list the text box is showing
 function render(flashId) {
+  if (!getList(currentList)) currentList = defaultListId();
+  const list = getList(currentList) || { name: "Shopping List", type: "checklist" };
+  $("titleText").textContent = list.name;
+  document.title = list.name;
+  const isCheck = list.type === "checklist";
+  $("checkView").hidden = !isCheck;
+  $("textArea").hidden = isCheck;
+  $("addBtn").hidden = !isCheck;
+  if (!$("listMenu").hidden) drawMenu();
+  if (!isCheck) {
+    const ta = $("textArea");
+    ta.placeholder = list.type === "bullets" ? "• Start typing…" : "Start typing…";
+    // don't overwrite what's being typed; do switch lists and take in changes from other devices
+    if (textShownFor !== currentList || document.activeElement !== ta) {
+      const t = list.text || "";
+      if (ta.value !== t) ta.value = t;
+      textShownFor = currentList;
+    }
+    return;
+  }
   const all = [...items.entries()].map(([id, v]) => ({ id, ...v }));
   const open = all.filter((i) => !i.checked).sort(byName);
   const done = all.filter((i) => i.checked).sort(byName);
@@ -294,7 +452,9 @@ function addItem(raw, icon) {
     }
   }
   const id = crypto.randomUUID();
-  save(id, { name, checked: false, icon: icon || null }, true);
+  const doc = { name, checked: false, icon: icon || null };
+  if (currentList !== "main") doc.list = currentList;
+  save(id, doc, true);
 }
 
 function toggle(id) {
@@ -332,15 +492,17 @@ function saveEdit() {
   if (name !== v.name || (editIcon || null) !== (v.icon || null)) save(editingId, { ...v, name, icon: editIcon || null }, true);
 }
 
-function save(id, value, flash) {
-  items.set(id, value);
-  render(flash ? id : null);
+function save(id, value, flash, quiet) {
+  docs.set(id, value);
+  refreshItems();
+  if (!quiet) render(flash ? id : null);
   if (mode === "cloud") cloud.put(id, value);
   else saveLocal();
 }
 
 function remove(id) {
-  items.delete(id);
+  docs.delete(id);
+  refreshItems();
   render();
   if (mode === "cloud") cloud.del(id);
   else saveLocal();
@@ -349,11 +511,12 @@ function remove(id) {
 /* ---------- local storage ---------- */
 const LS_KEY = "grocery-items-v1";
 function loadLocal() {
-  try { items = new Map(Object.entries(JSON.parse(localStorage.getItem(LS_KEY) || "{}"))); }
-  catch { items = new Map(); }
+  try { docs = new Map(Object.entries(JSON.parse(localStorage.getItem(LS_KEY) || "{}"))); }
+  catch { docs = new Map(); }
+  refreshItems();
 }
 function saveLocal() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries(items))); } catch {}
+  try { localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries(docs))); } catch {}
 }
 
 /* ---------- sync status + dialog ---------- */
@@ -404,19 +567,19 @@ async function startCloud() {
   auth.onAuthStateChanged(a, async (user) => {
     if (unsub) { unsub(); unsub = null; }
     if (!user) {
-      mode = "local"; cloud = null; loadLocal(); render();
+      mode = "local"; cloud = null; loadLocal(); currentList = defaultListId(); refreshItems(); render();
       setStatus("off", "Sign in to sync");
       return;
     }
     const col = fs.collection(db, "users", user.uid, "items");
     cloud = {
-      put: (id, v) => fs.setDoc(fs.doc(col, id), { name: v.name, checked: !!v.checked, icon: v.icon || null, updated: fs.serverTimestamp() }),
+      put: (id, v) => fs.setDoc(fs.doc(col, id), { ...JSON.parse(JSON.stringify(v)), updated: fs.serverTimestamp() }),
       del: (id) => fs.deleteDoc(fs.doc(col, id)),
     };
 
     // first sign-in on this phone: move anything saved locally up to the cloud
     loadLocal();
-    const pending = [...items.entries()];
+    const pending = [...docs.entries()];
     if (pending.length) {
       await Promise.all(pending.map(([id, v]) => cloud.put(id, v)));
       localStorage.removeItem(LS_KEY);
@@ -425,7 +588,12 @@ async function startCloud() {
     mode = "cloud";
     setStatus("on", "Synced");
     unsub = fs.onSnapshot(col, { includeMetadataChanges: true }, (snap) => {
-      items = new Map(snap.docs.map((d) => [d.id, { name: d.data().name, checked: !!d.data().checked, icon: d.data().icon || null }]));
+      docs = new Map(snap.docs.map((d) => {
+        const { updated, ...data } = d.data();
+        return [d.id, data];
+      }));
+      if (!pickedStartList && !snap.metadata.fromCache) { pickedStartList = true; currentList = defaultListId(); }
+      refreshItems();
       render();
       setStatus(snap.metadata.fromCache ? "" : "on", snap.metadata.fromCache ? "Offline" : "Synced");
     });
@@ -456,6 +624,181 @@ async function updateApp() {
   btn.addEventListener("click", (e) => { if (held) { e.stopImmediatePropagation(); e.preventDefault(); held = false; } }, true);
   btn.addEventListener("contextmenu", (e) => { e.preventDefault(); clearTimeout(timer); held = false; showAccount(); });
 })();
+
+/* ---------- list menu ---------- */
+function openMenu() {
+  closeAdd();
+  flushText();
+  drawMenu();
+  $("listMenu").hidden = false;
+  $("menuShade").hidden = false;
+  $("titleBtn").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  $("listMenu").hidden = true;
+  $("menuShade").hidden = true;
+  $("titleBtn").setAttribute("aria-expanded", "false");
+}
+function drawMenu() {
+  const def = defaultListId();
+  const rows = allLists().map((l) => {
+    const row = document.createElement("div");
+    row.className = "lm-row" + (l.id === currentList ? " on" : "");
+    row.innerHTML = `<button type="button" class="lm-open"><span class="t">${TYPE_ICON[l.type] || TYPE_ICON.checklist}</span><span class="n"></span></button>`
+      + (l.id === def ? `<span class="lm-def">DEFAULT</span>` : "")
+      + `<button type="button" class="lm-edit" aria-label="Edit list"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
+    row.querySelector(".n").textContent = l.name;
+    row.querySelector(".lm-open").onclick = () => { closeMenu(); switchList(l.id); };
+    row.querySelector(".lm-edit").onclick = () => { closeMenu(); openListEdit(l.id); };
+    return row;
+  });
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "lm-add"; add.textContent = "+ Add new";
+  add.onclick = () => { closeMenu(); openNewList(); };
+  $("listMenu").replaceChildren(...rows, add);
+}
+$("titleBtn").addEventListener("click", () => ($("listMenu").hidden ? openMenu() : closeMenu()));
+$("menuShade").addEventListener("click", closeMenu);
+
+/* ---------- new list ---------- */
+let newType = "checklist";
+function setNewType(t) {
+  newType = t;
+  document.querySelectorAll("#newTypes button").forEach((b) => b.classList.toggle("on", b.dataset.type === t));
+}
+document.querySelectorAll("#newTypes button").forEach((b) => (b.onclick = () => setNewType(b.dataset.type)));
+const cleanName = (v) => v.trim().replace(/\s+/g, " ");
+function nameTaken(name, exceptId) {
+  return allLists().some((l) => l.id !== exceptId && l.name.toLowerCase() === name.toLowerCase());
+}
+function openNewList() {
+  $("newName").value = "";
+  $("newErr").textContent = "";
+  setNewType("checklist");
+  $("newDlg").showModal();
+  $("newName").focus();
+}
+$("newForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = cleanName($("newName").value);
+  if (!name) { $("newErr").textContent = "Give the list a name."; return; }
+  if (nameTaken(name)) { $("newErr").textContent = `You already have a list called "${name}".`; return; }
+  const id = "list-" + crypto.randomUUID();
+  save(id, { kind: "list", name, type: newType, text: newType === "bullets" ? "• " : "", created: Date.now() }, false, true);
+  $("newDlg").close();
+  switchList(id);
+  if (newType === "checklist") openAdd();
+  else { const ta = $("textArea"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+});
+$("newCancel").addEventListener("click", () => $("newDlg").close());
+$("newName").addEventListener("input", () => ($("newErr").textContent = ""));
+
+/* ---------- edit list (rename, default, delete) ---------- */
+let editingList = null;
+function openListEdit(id) {
+  const l = getList(id);
+  if (!l) return;
+  editingList = id;
+  $("listName").value = l.name;
+  $("listDefault").checked = defaultListId() === id;
+  $("listErr").textContent = "";
+  $("listDlg").showModal();
+  $("listName").focus();
+  $("listName").select();
+}
+function listDocOf(id) {
+  const l = getList(id);
+  const { id: _drop, ...rest } = l;
+  return { kind: "list", type: "checklist", created: 0, ...rest };
+}
+$("listForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const id = editingList;
+  const name = cleanName($("listName").value);
+  if (!name) { $("listErr").textContent = "Give the list a name."; return; }
+  if (nameTaken(name, id)) { $("listErr").textContent = `You already have a list called "${name}".`; return; }
+  const makeDefault = $("listDefault").checked;
+  // only one list can be the default
+  if (makeDefault) {
+    for (const l of allLists()) if (l.id !== id && l.isDefault) save(listDocId(l.id), { ...listDocOf(l.id), isDefault: false }, false, true);
+  }
+  save(listDocId(id), { ...listDocOf(id), name, isDefault: makeDefault }, false, true);
+  $("listDlg").close();
+  render();
+});
+$("listCancel").addEventListener("click", () => $("listDlg").close());
+$("listName").addEventListener("input", () => ($("listErr").textContent = ""));
+$("listDelete").addEventListener("click", () => {
+  const id = editingList;
+  const l = getList(id);
+  if (allLists().length <= 1) { $("listErr").textContent = "This is your only list, so it can't be deleted."; return; }
+  $("listDlg").close();
+  ask(`Delete "${l.name}"?`, "This deletes the list and everything in it, on all your devices.",
+      [["Cancel", "plain"], ["Delete", "primary", () => {
+        for (const [docId, d] of [...docs]) if (isItem(d) && (d.list || "main") === id) remove(docId);
+        if (id === "main") save("list-main", { ...listDocOf("main"), deleted: true }, false, true);
+        else remove(listDocId(id));
+        if (currentList === id) switchList(defaultListId());
+        else render();
+      }]]);
+});
+
+/* ---------- text and bulleted lists ---------- */
+const BULLET = "• ";
+// make every line start with a bullet; a line whose bullet was backspaced away joins the line above
+function bulletize(text, caret) {
+  const lines = text.split("\n");
+  const out = [];
+  let pos = 0, outPos = 0, newCaret = null;
+  lines.forEach((line, i) => {
+    const start = pos, end = pos + line.length;
+    pos = end + 1;
+    if (line === "•" && i > 0) {                       // bullet's space was backspaced: drop this line
+      if (newCaret === null && caret <= end) newCaret = outPos - 1;   // end of the line above
+      return;
+    }
+    let fixed = line, shift = 0;
+    if (!line.startsWith(BULLET)) {
+      const body = line.replace(/^•\s?/, "");
+      fixed = BULLET + body;
+      shift = BULLET.length - (line.length - body.length);
+    }
+    if (newCaret === null && caret <= end) {
+      const within = caret - start;
+      newCaret = outPos + (shift ? Math.max(BULLET.length, within + shift) : within);
+    }
+    out.push(fixed);
+    outPos += fixed.length + 1;
+  });
+  return { text: out.join("\n"), caret: newCaret ?? outPos - 1 };
+}
+let textTimer = null, pendingText = null;
+function flushText() {                    // save typed text right away (before switching lists or leaving)
+  clearTimeout(textTimer); textTimer = null;
+  if (!pendingText) return;
+  const { id, value } = pendingText; pendingText = null;
+  if (getList(id)) save(listDocId(id), { ...listDocOf(id), text: value }, false, true);
+}
+$("textArea").addEventListener("input", () => {
+  const ta = $("textArea");
+  const list = getList(currentList);
+  if (!list) return;
+  if (list.type === "bullets") {
+    const { text, caret } = bulletize(ta.value, ta.selectionStart);
+    if (text !== ta.value) { ta.value = text; ta.setSelectionRange(caret, caret); }
+  }
+  clearTimeout(textTimer);
+  pendingText = { id: currentList, value: ta.value };
+  textTimer = setTimeout(flushText, 500);
+});
+$("textArea").addEventListener("focus", () => {
+  const ta = $("textArea");
+  if (getList(currentList)?.type === "bullets" && !ta.value) { ta.value = BULLET; ta.setSelectionRange(2, 2); }
+});
+// save right away if the app is closed mid-typing
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushText(); });
+window.addEventListener("pagehide", flushText);
+$("textArea").addEventListener("blur", flushText);
 
 /* ---------- start ---------- */
 $("editForm").addEventListener("submit", (e) => { e.preventDefault(); saveEdit(); });
@@ -704,6 +1047,8 @@ $("pickDlg").addEventListener("cancel", (e) => { e.preventDefault(); finishPick(
 loadEmoji().catch(() => {});
 
 loadLocal();
+currentList = defaultListId();
+refreshItems();
 render();
 
 if (Object.keys(firebaseConfig).length) {
