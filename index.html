@@ -31,7 +31,7 @@
   header .bar h1 { flex: 1 1 auto; }
   header .bar { min-height: 40px; }
   #addBtn[hidden] { display: none; }
-  header h1 { margin: 0; font-size: 1.3rem; font-weight: 650; min-width: 0; }
+  header h1 { margin: 0; font-size: 21px; font-weight: 650; min-width: 0; }
   #titleBtn {
     display: flex; align-items: center; gap: 6px; max-width: 100%; border: 0; background: none; color: white;
     font: inherit; padding: 4px 6px; margin-left: -6px; border-radius: 8px; cursor: pointer;
@@ -62,7 +62,17 @@
   .lm-edit { flex: none; width: 40px; height: 40px; border: 0; background: none; color: #999; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; }
   .lm-edit:active { background: #eee; }
-  .lm-add { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: var(--green);
+  .lm-foot { display: flex; align-items: center; border-top: 1px solid var(--line); margin-top: 4px; }
+  .lm-gear { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #777; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; margin-top: 4px; }
+  .lm-gear:active { background: #eee; }
+  .sizeOpts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 16px; }
+  .sizeOpts button { border: 1.5px solid #ddd; background: white; border-radius: 10px; padding: 8px 2px 6px;
+    color: #444; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .sizeOpts button b { font-weight: 600; line-height: 1.1; }
+  .sizeOpts button span { font-size: 11px; }
+  .sizeOpts button.on { border-color: var(--green); background: var(--green-light); color: var(--green); }
+  .lm-add { flex: 1; border: 0; background: none; color: var(--green);
     font-size: 1rem; font-weight: 600; text-align: left; padding: 13px 10px 9px; margin-top: 4px; cursor: pointer; }
 
   /* text and bulleted lists */
@@ -113,7 +123,7 @@
   header, .divider, dialog h2 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #syncBtn {
     background: rgba(255,255,255,.18); color: white; border: 0; border-radius: 999px;
-    padding: 6px 12px; font-size: .8rem; display: flex; align-items: center; gap: 6px; cursor: pointer;
+    padding: 6px 12px; font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer;
   }
   #syncDot { width: 8px; height: 8px; border-radius: 50%; background: #ffb300; }
   #syncDot.on { background: #a5ff9e; }
@@ -121,7 +131,7 @@
 
   #addBtn {
     width: 40px; height: 40px; border: 0; border-radius: 10px; flex: none;
-    background: var(--green); color: white; font-size: 1.7rem; line-height: 1;
+    background: var(--green); color: white; font-size: 27px; line-height: 1;
     border: 1.5px solid rgba(255,255,255,.45);
     display: grid; place-items: center; cursor: pointer;
   }
@@ -331,6 +341,18 @@
       <button type="submit" class="primary">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="setDlg">
+  <h2>Settings</h2>
+  <p class="sortLabel">Text size</p>
+  <div class="sizeOpts" id="sizeOpts">
+    <button type="button" data-size="small"><b style="font-size:13px">Aa</b><span>Small</span></button>
+    <button type="button" data-size="medium"><b style="font-size:16px">Aa</b><span>Medium</span></button>
+    <button type="button" data-size="large"><b style="font-size:19px">Aa</b><span>Large</span></button>
+    <button type="button" data-size="xl"><b style="font-size:22px">Aa</b><span>Extra large</span></button>
+  </div>
+  <div class="row"><button type="button" class="primary" id="setDone">Done</button></div>
 </dialog>
 
 <dialog id="dlg">
@@ -787,8 +809,15 @@ function drawMenu() {
   });
   const add = document.createElement("button");
   add.type = "button"; add.className = "lm-add"; add.textContent = "+ Add new";
+  const gear = document.createElement("button");
+  gear.type = "button"; gear.className = "lm-gear"; gear.setAttribute("aria-label", "Settings");
+  gear.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.9.4 1.9 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  gear.onclick = () => { closeMenu(); openSettings(); };
+  const foot = document.createElement("div");
+  foot.className = "lm-foot";
+  foot.append(add, gear);
   add.onclick = () => { closeMenu(); openNewList(); };
-  $("listMenu").replaceChildren(...rows, add);
+  $("listMenu").replaceChildren(...rows, foot);
 }
 $("titleBtn").addEventListener("click", () => ($("listMenu").hidden ? openMenu() : closeMenu()));
 $("menuShade").addEventListener("click", closeMenu);
@@ -942,6 +971,23 @@ $("textArea").addEventListener("focus", () => {
 document.addEventListener("visibilitychange", () => { if (document.hidden) flushText(); });
 window.addEventListener("pagehide", flushText);
 $("textArea").addEventListener("blur", flushText);
+
+/* ---------- settings: text size (saved on this device) ---------- */
+const SIZES = { small: "14px", medium: "16px", large: "18.5px", xl: "21px" };
+function applySize(size) {
+  document.documentElement.style.fontSize = SIZES[size] || SIZES.medium;
+  document.querySelectorAll("#sizeOpts button").forEach((b) => b.classList.toggle("on", b.dataset.size === size));
+}
+let textSize = "medium";
+try { textSize = localStorage.getItem("text-size") || "medium"; } catch {}
+applySize(textSize);
+function openSettings() { applySize(textSize); $("setDlg").showModal(); }
+document.querySelectorAll("#sizeOpts button").forEach((b) => (b.onclick = () => {
+  textSize = b.dataset.size;
+  applySize(textSize);                       // takes effect right away so you can see it behind the box
+  try { localStorage.setItem("text-size", textSize); } catch {}
+}));
+$("setDone").addEventListener("click", () => $("setDlg").close());
 
 /* ---------- start ---------- */
 $("editForm").addEventListener("submit", (e) => { e.preventDefault(); saveEdit(); });
