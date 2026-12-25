@@ -45,7 +45,7 @@
   #menuShade { position: fixed; inset: 0; z-index: 4; background: rgba(0,0,0,.25); }
   #menuShade[hidden], #listMenu[hidden] { display: none; }
   #listMenu {
-    position: absolute; left: 10px; top: calc(100% - 4px); z-index: 7; width: min(330px, calc(100vw - 20px));
+    position: absolute; left: 10px; top: calc(100% - 4px); z-index: 7; width: min(370px, calc(100vw - 20px));
     background: white; color: var(--text); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
     padding: 6px; max-height: 70vh; overflow-y: auto;
   }
@@ -92,6 +92,14 @@
   .sortOpts button { border: 1.5px solid #ddd; background: white; border-radius: 10px; padding: 9px 4px;
     font-size: .85rem; color: #444; cursor: pointer; line-height: 1.2; }
   .sortOpts button.on { border-color: var(--green); background: var(--green-light); color: var(--green); font-weight: 600; }
+  .lm-order { flex: none; border: 1px solid #c5cfe8; background: white; color: var(--green); font-size: .8rem;
+    font-weight: 600; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .lm-order:active { background: var(--green-light); }
+  #orderBar { display: flex; margin: 10px -12px -10px -16px; }
+  #orderBar[hidden] { display: none; }
+  #orderDone { flex: 1; border: 0; background: #1c3a8c; color: white; font-size: 1rem; font-weight: 600;
+    padding: 12px; cursor: pointer; }
+  #orderDone:active { background: #27479f; }
   li.item .grab {
     flex: none; width: 36px; height: 40px; border: 0; background: none; color: #b5b5b5; padding: 0;
     display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 8px;
@@ -248,6 +256,7 @@
     <button type="button" id="addDone">Done</button>
   </form>
   <div class="sugg" id="addSugg" hidden></div>
+  <div id="orderBar" hidden><button type="button" id="orderDone">Done editing</button></div>
   <div id="listMenu" hidden role="menu"></div>
 </header>
 <div id="menuShade" hidden></div>
@@ -383,7 +392,11 @@ const isItem = (d) => !d.kind;
 function refreshItems() {
   items = new Map([...docs].filter(([, d]) => isItem(d) && (d.list || "main") === currentList));
 }
+let ordering = false;              // true while the Order bar is showing and rows have grabbers
+function startOrdering() { closeAdd(); ordering = true; render(); }
+function stopOrdering() { ordering = false; render(); }
 function switchList(id) {
+  ordering = false;
   flushText();
   currentList = id;
   if (!getList(currentList)) currentList = defaultListId();
@@ -404,7 +417,9 @@ function render(flashId) {
   const isCheck = list.type === "checklist";
   $("checkView").hidden = !isCheck;
   $("textArea").hidden = isCheck;
-  $("addBtn").hidden = !isCheck;
+  if (ordering && (!isCheck || list.sort !== "custom")) ordering = false;
+  $("addBtn").hidden = !isCheck || ordering;
+  $("orderBar").hidden = !ordering;
   if (!$("listMenu").hidden) drawMenu();
   if (!isCheck) {
     const ta = $("textArea");
@@ -458,7 +473,7 @@ function row(item) {
   if (!item.icon) li.classList.add("noicon");
   li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
-  if (!item.checked && (getList(currentList)?.sort === "custom")) {
+  if (!item.checked && ordering) {
     const g = document.createElement("button");
     g.type = "button"; g.className = "grab"; g.setAttribute("aria-label", "Drag to reorder");
     g.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
@@ -759,10 +774,13 @@ function drawMenu() {
     row.className = "lm-row" + (l.id === currentList ? " on" : "");
     row.innerHTML = `<button type="button" class="lm-open"><span class="t">${TYPE_ICON[l.type] || TYPE_ICON.checklist}</span><span class="n"></span></button>`
       + (l.id === def ? `<span class="lm-def">DEFAULT</span>` : "")
+      + ((l.type || "checklist") === "checklist" && l.sort === "custom" ? `<button type="button" class="lm-order">Order</button>` : "")
       + `<button type="button" class="lm-edit" aria-label="Edit list"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
     row.querySelector(".n").textContent = l.name;
     row.querySelector(".lm-open").onclick = () => { closeMenu(); switchList(l.id); };
     row.querySelector(".lm-edit").onclick = () => { closeMenu(); openListEdit(l.id); };
+    const ob = row.querySelector(".lm-order");
+    if (ob) ob.onclick = () => { closeMenu(); if (currentList !== l.id) switchList(l.id); startOrdering(); };
     return row;
   });
   const add = document.createElement("button");
@@ -938,7 +956,9 @@ function refreshAddSugg() {
     refreshAddSugg();
   }, () => pickFor("add"));
 }
+$("orderDone").addEventListener("click", stopOrdering);
 function openAdd() {
+  if (ordering) stopOrdering();
   $("addForm").hidden = false;
   $("addSugg").hidden = false;
   addIcon = null;
