@@ -101,7 +101,7 @@
     padding: 12px; cursor: pointer; }
   #orderDone:active { background: #27479f; }
   li.item .grab {
-    flex: none; width: 36px; height: 40px; border: 0; background: none; color: #b5b5b5; padding: 0;
+    flex: none; width: 44px; height: 44px; border: 0; background: none; color: #7d7d7d; padding: 0;
     display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 8px;
   }
   li.item .grab:active { color: var(--green); }
@@ -478,7 +478,9 @@ function row(item) {
     g.type = "button"; g.className = "grab"; g.setAttribute("aria-label", "Drag to reorder");
     g.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
     g.addEventListener("pointerdown", (e) => startDrag(e, li));
-    li.insertBefore(g, li.querySelector(".edit"));
+    li.replaceChild(g, li.querySelector(".check"));     // the grabber takes the checkbox's place
+  } else if (ordering) {
+    li.querySelector(".check").style.visibility = "hidden";   // checked rows: no checkbox while ordering
   }
   return li;
 }
