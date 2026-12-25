@@ -86,6 +86,19 @@
   .check-line { display: flex; align-items: center; gap: 10px; font-size: .95rem; color: #333; margin: 0 0 16px; cursor: pointer; }
   .check-line input { width: 20px; height: 20px; accent-color: var(--green); }
   .dlg-err { color: #d32f2f; font-size: .85rem; min-height: 1.1em; margin: -6px 0 8px; }
+  .sortLabel { font-size: .85rem; color: #555; margin: 0 0 6px; }
+  .sortOpts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .sortOpts[hidden], .sortLabel[hidden] { display: none; }
+  .sortOpts button { border: 1.5px solid #ddd; background: white; border-radius: 10px; padding: 9px 4px;
+    font-size: .85rem; color: #444; cursor: pointer; line-height: 1.2; }
+  .sortOpts button.on { border-color: var(--green); background: var(--green-light); color: var(--green); font-weight: 600; }
+  li.item .grab {
+    flex: none; width: 36px; height: 40px; border: 0; background: none; color: #b5b5b5; padding: 0;
+    display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 8px;
+  }
+  li.item .grab:active { color: var(--green); }
+  li.item.dragging { position: relative; z-index: 3; box-shadow: 0 6px 18px rgba(0,0,0,.18); background: white; }
+  body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
   #listDelete { margin-right: auto; background: none; color: #d32f2f; padding: 8px; display: grid; place-items: center; border-radius: 50%; }
   #listDelete:active { background: #fdecea; }
   header { position: sticky; }
@@ -294,6 +307,12 @@
   <form method="dialog" id="listForm" autocomplete="off">
     <h2>Edit list</h2>
     <input id="listName" class="field" autocapitalize="sentences" aria-label="List name">
+    <p class="sortLabel" id="sortLabel">Sort items</p>
+    <div class="sortOpts" id="sortOpts">
+      <button type="button" data-sort="alpha">Alphabetical</button>
+      <button type="button" data-sort="newest">Newest on top</button>
+      <button type="button" data-sort="custom">Custom</button>
+    </div>
     <label class="check-line"><input type="checkbox" id="listDefault"> Default list (opens when the app starts)</label>
     <p class="dlg-err" id="listErr"></p>
     <div class="row">
@@ -397,9 +416,11 @@ function render(flashId) {
     }
     return;
   }
+  if (dragState) { renderPending = true; return; }     // don't redraw under a finger that's dragging
   const all = [...items.entries()].map(([id, v]) => ({ id, ...v }));
-  const open = all.filter((i) => !i.checked).sort(byName);
-  const done = all.filter((i) => i.checked).sort(byName);
+  const sort = list.sort || "alpha";
+  const open = all.filter((i) => !i.checked).sort(openOrder(sort));
+  const done = all.filter((i) => i.checked).sort(byName);   // checked items are always alphabetical
 
   // remember positions for a smooth move animation
   const before = new Map();
@@ -435,7 +456,85 @@ function row(item) {
   setIcon(li.querySelector(".icon"), item.icon);
   li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
+  if (!item.checked && (getList(currentList)?.sort === "custom")) {
+    const g = document.createElement("button");
+    g.type = "button"; g.className = "grab"; g.setAttribute("aria-label", "Drag to reorder");
+    g.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
+    g.addEventListener("pointerdown", (e) => startDrag(e, li));
+    li.insertBefore(g, li.querySelector(".edit"));
+  }
   return li;
+}
+
+/* ---------- sorting ---------- */
+function openOrder(sort) {
+  if (sort === "newest") return (a, b) => (b.added || 0) - (a.added || 0) || byName(a, b);
+  if (sort === "custom") return (a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9) || byName(a, b);
+  return byName;
+}
+// when a list switches to Custom, number its items in the order they're shown now
+function freezeOrder(listId, fromSort) {
+  const its = [...docs].filter(([, d]) => isItem(d) && (d.list || "main") === listId)
+    .map(([id, d]) => ({ id, ...d })).filter((i) => !i.checked).sort(openOrder(fromSort));
+  its.forEach((it, i) => { const { id, ...d } = it; if (d.pos !== i) save(id, { ...d, pos: i }, false, true); });
+}
+
+/* ---------- drag to reorder (Custom sort) ---------- */
+let dragState = null, renderPending = false;
+function startDrag(e, li) {
+  e.preventDefault();
+  const r = li.getBoundingClientRect();
+  dragState = { li, pointerId: e.pointerId, grabY: e.clientY - r.top, lastY: e.clientY, raf: 0 };
+  li.classList.add("dragging");
+  document.body.classList.add("dragging");
+  e.target.setPointerCapture?.(e.pointerId);
+  const move = (ev) => { if (ev.pointerId === dragState.pointerId) { dragState.lastY = ev.clientY; place(); } };
+  const end = (ev) => {
+    if (ev.pointerId !== dragState.pointerId) return;
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
+    cancelAnimationFrame(dragState.raf);
+    finishDrag();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+  const tick = () => {                       // scroll the page when dragging near the top or bottom edge
+    if (!dragState) return;
+    const y = dragState.lastY, top = document.querySelector("header").getBoundingClientRect().bottom;
+    const speed = y < top + 40 ? -8 : y > innerHeight - 40 ? 8 : 0;
+    if (speed) { window.scrollBy(0, speed); place(); }
+    dragState.raf = requestAnimationFrame(tick);
+  };
+  dragState.raf = requestAnimationFrame(tick);
+}
+function place() {
+  const { li, grabY, lastY } = dragState;
+  li.style.transform = "";
+  // move the row past neighbours whose middle the finger has crossed
+  for (;;) {
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    const want = lastY - grabY + li.offsetHeight / 2;
+    if (prev && want < prev.getBoundingClientRect().top + prev.offsetHeight / 2) li.parentNode.insertBefore(li, prev);
+    else if (next && want > next.getBoundingClientRect().top + next.offsetHeight / 2) li.parentNode.insertBefore(next, li);
+    else break;
+  }
+  li.style.transform = `translateY(${lastY - grabY - li.getBoundingClientRect().top}px)`;
+}
+function finishDrag() {
+  const { li } = dragState;
+  li.style.transform = "";
+  li.classList.remove("dragging");
+  document.body.classList.remove("dragging");
+  dragState = null;
+  // save the new order
+  [...$("unchecked").children].forEach((row, i) => {
+    const d = docs.get(row.dataset.id);
+    if (d && d.pos !== i) save(row.dataset.id, { ...d, pos: i }, false, true);
+  });
+  renderPending = false;
+  render();
 }
 
 /* ---------- actions ---------- */
@@ -445,21 +544,31 @@ function addItem(raw, icon) {
   // if it's already on the list, just un-check it (and take the new icon) instead of adding a duplicate
   for (const [id, v] of items) {
     if (v.name.toLowerCase() === name.toLowerCase()) {
-      const next = { ...v, checked: false, icon: icon || v.icon || null };
+      const next = { ...v, checked: false, icon: icon || v.icon || null, added: v.checked ? Date.now() : v.added };
       if (v.checked || next.icon !== v.icon) save(id, next, true);
       else render(id);
       return;
     }
   }
   const id = crypto.randomUUID();
-  const doc = { name, checked: false, icon: icon || null };
+  const doc = { name, checked: false, icon: icon || null, added: Date.now() };
+  if (getList(currentList)?.sort === "custom") {      // new items go to the top of a custom list
+    const top = Math.min(0, ...[...items.values()].filter((i) => !i.checked && i.pos != null).map((i) => i.pos));
+    doc.pos = top - 1;
+  }
   if (currentList !== "main") doc.list = currentList;
   save(id, doc, true);
 }
 
 function toggle(id) {
   const v = items.get(id);
-  if (v) save(id, { ...v, checked: !v.checked }, !v.checked ? false : true);
+  if (!v) return;
+  const next = { ...v, checked: !v.checked };
+  // in a custom-order list, an unchecked item with no place yet goes to the top
+  if (v.checked && getList(currentList)?.sort === "custom" && v.pos == null) {
+    next.pos = Math.min(0, ...[...items.values()].filter((i) => !i.checked && i.pos != null).map((i) => i.pos)) - 1;
+  }
+  save(id, next, !v.checked ? false : true);
 }
 
 let editingId = null;
@@ -641,7 +750,9 @@ function closeMenu() {
 }
 function drawMenu() {
   const def = defaultListId();
-  const rows = allLists().map((l) => {
+  // the default list first, then the rest alphabetically
+  const ordered = allLists().sort((a, b) => (b.id === def) - (a.id === def) || byName(a, b));
+  const rows = ordered.map((l) => {
     const row = document.createElement("div");
     row.className = "lm-row" + (l.id === currentList ? " on" : "");
     row.innerHTML = `<button type="button" class="lm-open"><span class="t">${TYPE_ICON[l.type] || TYPE_ICON.checklist}</span><span class="n"></span></button>`
@@ -694,13 +805,21 @@ $("newCancel").addEventListener("click", () => $("newDlg").close());
 $("newName").addEventListener("input", () => ($("newErr").textContent = ""));
 
 /* ---------- edit list (rename, default, delete) ---------- */
-let editingList = null;
+let editingList = null, editSort = "alpha";
+function showSort() {
+  document.querySelectorAll("#sortOpts button").forEach((b) => b.classList.toggle("on", b.dataset.sort === editSort));
+}
+document.querySelectorAll("#sortOpts button").forEach((b) => (b.onclick = () => { editSort = b.dataset.sort; showSort(); }));
 function openListEdit(id) {
   const l = getList(id);
   if (!l) return;
   editingList = id;
   $("listName").value = l.name;
   $("listDefault").checked = defaultListId() === id;
+  editSort = l.sort || "alpha";
+  const isCheck = (l.type || "checklist") === "checklist";
+  $("sortOpts").hidden = $("sortLabel").hidden = !isCheck;
+  showSort();
   $("listErr").textContent = "";
   $("listDlg").showModal();
   $("listName").focus();
@@ -722,7 +841,9 @@ $("listForm").addEventListener("submit", (e) => {
   if (makeDefault) {
     for (const l of allLists()) if (l.id !== id && l.isDefault) save(listDocId(l.id), { ...listDocOf(l.id), isDefault: false }, false, true);
   }
-  save(listDocId(id), { ...listDocOf(id), name, isDefault: makeDefault }, false, true);
+  const oldSort = getList(id).sort || "alpha";
+  if (editSort === "custom" && oldSort !== "custom") freezeOrder(id, oldSort);
+  save(listDocId(id), { ...listDocOf(id), name, isDefault: makeDefault, sort: editSort }, false, true);
   $("listDlg").close();
   render();
 });
