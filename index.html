@@ -146,6 +146,7 @@
   }
   li.item .icon { flex: none; width: 28px; margin-right: 8px; font-size: 1.3rem; text-align: center; line-height: 1; }
   .ci { width: 1.15em; height: 1.15em; display: block; margin: auto; }
+  li.item.noicon .icon { display: none; }       /* no icon: the name moves left into its space */
   li.item.checked .icon { filter: grayscale(1); opacity: .6; }
   li.item .name { flex: 1; font-size: 1rem; padding: 10px 0; word-break: break-word; }
   li.item .edit {
@@ -454,6 +455,7 @@ function row(item) {
                   <button class="edit" type="button" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button>`;
   li.querySelector(".name").textContent = item.name;
   setIcon(li.querySelector(".icon"), item.icon);
+  if (!item.icon) li.classList.add("noicon");
   li.querySelector(".check").addEventListener("click", () => toggle(item.id));
   li.querySelector(".edit").addEventListener("click", () => openEdit(item.id));
   if (!item.checked && (getList(currentList)?.sort === "custom")) {
