@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 5.5 54 54">
+  <!-- canister body -->
+  <path d="M17 20h30v35c0 2.8-6.7 5-15 5s-15-2.2-15-5z" fill="#f6d23a"/>
+  <path d="M41 20h6v35c0 1.7-2.4 3.2-6 4.1z" fill="#e3b81c"/>
+  <!-- label band -->
+  <path d="M17 31h30v14H17z" fill="#ffffff" fill-opacity=".92"/>
+  <path d="M41 31h6v14h-6z" fill="#e9e9e9"/>
+  <!-- sparkle on the label -->
+  <path d="M29.5 32.8l1.3 3.4 3.4 1.3-3.4 1.3-1.3 3.4-1.3-3.4-3.4-1.3 3.4-1.3z" fill="#2f9bd6"/>
+  <circle cx="36.3" cy="36" r="1.2" fill="#2f9bd6"/>
+  <circle cx="34.8" cy="41.4" r=".9" fill="#2f9bd6"/>
+  <!-- lid -->
+  <path d="M15.5 16.5c0-2.5 7.4-4.5 16.5-4.5s16.5 2 16.5 4.5v3.8c0 2.5-7.4 4.5-16.5 4.5s-16.5-2-16.5-4.5z" fill="#f4f4f4"/>
+  <path d="M15.5 16.5v3.8c0 2.5 7.4 4.5 16.5 4.5s16.5-2 16.5-4.5v-3.8c0 2.5-7.4 4.5-16.5 4.5s-16.5-2-16.5-4.5z" fill="#d9d9d9"/>
+  <ellipse cx="32" cy="16.4" rx="6" ry="1.9" fill="#bdbdbd"/>
+  <!-- wipe pulled up through the lid -->
+  <path d="M27.5 16.6c-1-3.6-.2-7.4 2.2-10.6 1.4 1.5 3.4 1.9 5.4.9.9 3.4-.2 6.8-3.1 9.7z" fill="#ffffff" stroke="#c9c9c9" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M30 13.4c.6-1.8 1.8-3.4 3.4-4.6" fill="none" stroke="#dcdcdc" stroke-width=".8" stroke-linecap="round"/>
+</svg>
